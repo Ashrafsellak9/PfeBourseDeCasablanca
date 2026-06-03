@@ -1,0 +1,93 @@
+flowchart TB
+    subgraph USER["Utilisateurs"]
+        U1["Analyste marche"]
+        U2["Analyste risque"]
+        U3["Admin donnees"]
+    end
+
+    subgraph APP["Couche presentation : app/ Streamlit"]
+        HOME["Accueil.py"]
+        P1["1_Marche_BVC.py"]
+        P2["2_Instruments.py"]
+        P3["3_Alertes.py"]
+        P4["4_Import_donnees.py"]
+        P5["5_Detection_ML.py"]
+        THEME["utils/bvc_theme.py"]
+        CHARTS["utils/charts.py"]
+    end
+
+    subgraph ORCH["Couche orchestration : app/utils"]
+        CACHE["data_cache.py"]
+        NAV["streamlit_nav.py"]
+    end
+
+    subgraph DOMAIN["Couche domaine metier : src/"]
+        DL["data_loader.py"]
+        IND["indicators.py"]
+        ANO["anomaly_detector.py"]
+        MS["market_stress.py"]
+        SEG["instrument_segment.py"]
+        VF["volume_forecast.py"]
+        ML["ml_models.py"]
+        CRIT["critical_alert_notifier.py"]
+        NOTIF["notifications.py"]
+    end
+
+    subgraph DATA["Couche donnees : data/"]
+        XLS[("DATASET-2025.xlsx")]
+        PARQ[("Parquet enrichis")]
+        CSV[("CSV seuils/ref")]
+        REF[("ref/ secteur, segment, macro")]
+        RUNTIME[("runtime/ notifications")]
+    end
+
+    subgraph MODELS["Couche modeles : models/"]
+        IFMODEL[("isolation_forest.pkl")]
+        AEMODEL[("autoencoder .keras")]
+        META[("meta.pkl")]
+    end
+
+    subgraph EXT["Services externes optionnels"]
+        SMTP["Serveur SMTP"]
+        SLACK["Slack Webhook"]
+    end
+
+    U1 --> HOME
+    U1 --> P1
+    U1 --> P3
+    U2 --> P2
+    U2 --> P5
+    U3 --> P4
+    HOME --> CACHE
+    P1 --> CACHE
+    P2 --> CACHE
+    P3 --> CACHE
+    P4 --> CACHE
+    P5 --> CACHE
+    HOME --> CHARTS
+    P1 --> CHARTS
+    P2 --> CHARTS
+    P3 --> CHARTS
+    P5 --> CHARTS
+    HOME --> THEME
+    P1 --> NAV
+    CACHE --> DL
+    CACHE --> IND
+    CACHE --> ANO
+    CACHE --> MS
+    CACHE --> SEG
+    CACHE --> ML
+    DL --> XLS
+    DL --> PARQ
+    IND --> PARQ
+    ANO --> PARQ
+    MS --> PARQ
+    SEG --> REF
+    ML --> MODELS
+    ML --> PARQ
+    VF --> PARQ
+    CRIT --> RUNTIME
+    CRIT --> NOTIF
+    NOTIF --> SMTP
+    NOTIF --> SLACK
+    P3 --> CRIT

@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 import streamlit as st
 
 from app.utils.bvc_theme import inject_bvc_theme
+from app.utils.bvc_ui import render_page_header
 
 inject_bvc_theme()
 
@@ -19,9 +20,10 @@ from plotly.subplots import make_subplots
 
 # page_config défini dans Accueil.py
 
-st.title("📈 Vue Marché Global")
-st.caption(
-    "Indicateurs agrégés BVC 2025 — MASI, MSI 20, Volumes, Breadth, Advance-Decline, VaR historique"
+render_page_header(
+    "Vue Marché Global",
+    "MASI, MSI 20, volumes, breadth, Advance-Decline, VaR historique et prévision — BVC 2025",
+    icon="📈",
 )
 
 from app.utils.data_cache import load_base_data

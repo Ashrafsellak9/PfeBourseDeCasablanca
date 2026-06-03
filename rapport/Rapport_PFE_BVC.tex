@@ -20,6 +20,8 @@
 
 \usepackage{graphicx}
 \graphicspath{{../reports/}{assets/}}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
 
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{booktabs}
@@ -113,7 +115,9 @@ Je remercie également Pr. Hatim Lechguar, mon encadrant pédagogique, pour son 
 
 \chapter*{Résumé}
 \addcontentsline{toc}{chapter}{Résumé}
-Ce mémoire présente la conception et la réalisation d'un système intelligent de surveillance du marché financier, dans le cadre d'un stage à la Bourse de Casablanca. Le travail exploite des données historiques 2025 (indices, cours, volumes, transactions intraday) afin de calculer des indicateurs multi-niveaux (marché global, instrument, flux d'ordres), de détecter des anomalies par des méthodes statistiques robustes, puis d'enrichir l'analyse par des modèles de Machine Learning non supervisés (Isolation Forest et Autoencoder). Les résultats sont restitués via un tableau de bord interactif développé avec Streamlit, incluant une fonctionnalité d'import de nouveaux fichiers Excel au format attendu pour un recalcul automatique. Les apports, limites et perspectives (temps réel, industrialisation) sont discutés.
+Ce mémoire présente la conception et la réalisation d'un système intelligent de surveillance du marché financier, dans le cadre d'un stage à la Bourse de Casablanca. Le travail exploite des données historiques 2025 (indices, cours, volumes et transactions intraday) afin de calculer des indicateurs multi-niveaux : marché global, instrument et flux d'ordres. La chaîne réalisée transforme un fichier Excel métier en jeux de données Parquet, applique des méthodes statistiques robustes de détection d'anomalies, puis enrichit l'analyse par des modèles de Machine Learning non supervisés, principalement Isolation Forest et Autoencoder.
+
+Le périmètre validé couvre 247 séances, 80 instruments, 403\,467 lignes intraday disponibles et 18\,797 anomalies statistiques consolidées. Les résultats sont restitués via un tableau de bord Streamlit multipage incluant la synthèse marché, l'analyse par instrument, le centre d'alertes, l'import de nouveaux fichiers Excel, la détection ML et les notifications optionnelles d'alertes critiques. Le rapport discute les apports opérationnels, les limites du prototype et les perspectives d'industrialisation : annotation métier, temps réel, API et architecture de production.
 
 \vspace{0.8cm}
 \noindent\textbf{Mots-clés :} surveillance de marché, flux d'ordres, anomalies, Z-score, IQR, Isolation Forest, Autoencoder, Streamlit, Bourse de Casablanca.
@@ -122,10 +126,31 @@ Ce mémoire présente la conception et la réalisation d'un système intelligent
 \addcontentsline{toc}{chapter}{Abstract}
 This final-year project, carried out at the Casablanca Stock Exchange, presents the design and implementation of an intelligent market surveillance system based on market and microstructure data. The proposed solution uses 2025 historical data including indices, prices, volumes and intraday transactions. It computes multi-level indicators for the global market, individual instruments and order flow, then detects anomalies through robust statistical methods and unsupervised Machine Learning models, namely Isolation Forest and Autoencoder.
 
-The results are delivered through a multipage Streamlit dashboard that provides market KPIs, stress score, instrument profiles, alert filtering, Machine Learning views, Excel import and optional critical alert notifications. The system produced a reproducible analytical pipeline from Excel files to Parquet datasets and interactive visualizations. Its main limitations are the batch architecture and the absence of exhaustive business labels for supervised evaluation. Future work includes real-time processing, business annotation, sequential deep learning models and integration through a REST API.
+The validated scope covers 247 trading sessions, 80 instruments, 403,467 available intraday rows and 18,797 consolidated statistical anomalies. The results are delivered through a multipage Streamlit dashboard that provides market KPIs, stress score, instrument profiles, alert filtering, Machine Learning views, Excel import and optional critical alert notifications. The system produced a reproducible analytical pipeline from Excel files to Parquet datasets and interactive visualizations. Its main limitations are the batch architecture, the limited intraday perimeter and the absence of exhaustive business labels for supervised evaluation. Future work includes real-time processing, business annotation, sequential deep learning models and integration through a REST API.
 
 \vspace{0.8cm}
 \noindent\textbf{Keywords:} market surveillance, Casablanca Stock Exchange, order flow, anomaly detection, Isolation Forest, Autoencoder, Streamlit, market stress.
+
+\chapter*{Liste des abréviations}
+\addcontentsline{toc}{chapter}{Liste des abréviations}
+\begin{longtable}{>{\bfseries}p{3cm}p{11cm}}
+AMMC & Autorité Marocaine du Marché des Capitaux \\
+BVC & Bourse de Casablanca \\
+MASI & Moroccan All Shares Index \\
+MSI20 & Moroccan Stock Index 20 \\
+ML & Machine Learning \\
+IF & Isolation Forest \\
+AE & Autoencoder \\
+OIR & Order Imbalance Ratio, ratio de déséquilibre du flux d'ordres \\
+OAR & Order Arrival Rate, intensité d'arrivée des ordres ou transactions \\
+VWAP & Volume Weighted Average Price \\
+VaR & Value at Risk \\
+RSI & Relative Strength Index \\
+IQR & Interquartile Range \\
+CUSUM & Cumulative Sum Control Chart \\
+ETL & Extract, Transform, Load \\
+API & Application Programming Interface \\
+\end{longtable}
 
 \tableofcontents
 \listoffigures
@@ -139,10 +164,14 @@ The results are delivered through a multipage Streamlit dashboard that provides 
 \label{chap:intro}
 
 \section{Contexte et motivation}
-Les places boursières sont amenées à surveiller en continu l'activité de marché afin de préserver l'intégrité des transactions, d'identifier des comportements atypiques et de soutenir la décision opérationnelle. La Bourse de Casablanca dispose de données riches (agrégées et intraday) qui permettent d'observer simultanément la dynamique macro du marché et la microstructure par titre.
+Les places boursières sont amenées à surveiller en continu l'activité de marché afin de préserver l'intégrité des transactions, d'identifier des comportements atypiques et de soutenir la décision opérationnelle. Cette surveillance repose de plus en plus sur la capacité à exploiter de grands volumes de données : indices, cours, volumes, transactions intraday, mesures de liquidité et signaux de microstructure.
+
+La Bourse de Casablanca dispose de données riches qui permettent d'observer simultanément la dynamique macro du marché et les comportements par titre. L'enjeu du projet est donc double : transformer ces données en indicateurs interprétables par les analystes, puis produire des alertes hiérarchisées sans dépendre exclusivement d'un contrôle manuel ou d'un seul seuil fixe.
 
 \section{Problématique}
 La problématique centrale est la suivante : \textit{comment transformer des données brutes hétérogènes en signaux de surveillance fiables, interprétables et actionnables, tout en permettant une réutilisation sur de nouveaux jeux de données ?}
+
+Cette question implique plusieurs sous-problèmes : l'harmonisation des formats Excel, la construction d'indicateurs pertinents à plusieurs niveaux d'analyse, le choix de méthodes de détection robustes, l'agrégation des signaux en niveaux de sévérité exploitables et la restitution dans une interface simple à utiliser.
 
 \section{Objectifs du projet}
 Les objectifs principaux sont :
@@ -151,11 +180,14 @@ Les objectifs principaux sont :
   \item calculer des indicateurs de surveillance à trois niveaux (marché, instrument, flux d'ordres) ;
   \item détecter des anomalies via des seuils statistiques et une agrégation multi-méthodes ;
   \item compléter par des approches de Machine Learning non supervisé (Isolation Forest, Autoencoder) ;
-  \item proposer un tableau de bord interactif (Streamlit) et un mécanisme d'upload Excel rejouant la chaîne de traitement.
+  \item proposer un tableau de bord interactif (Streamlit) et un mécanisme d'upload Excel rejouant la chaîne de traitement ;
+  \item documenter l'architecture et les choix méthodologiques afin de faciliter la reprise du prototype.
 \end{itemize}
 
 \section{Démarche et organisation du document}
-Le travail est organisé en phases successives : exploration, indicateurs, détection statistique, interface, puis Machine Learning. Le chapitre~\ref{chap:etat_art} présente les concepts. Le chapitre~\ref{chap:donnees} détaille les données. Le chapitre~\ref{chap:methodo} expose la méthodologie mathématique. Le chapitre~\ref{chap:real} décrit la réalisation logicielle. Le chapitre~\ref{chap:resultats} analyse les résultats. Le chapitre~\ref{chap:concl} conclut et ouvre les perspectives.
+Le travail est organisé en phases successives : exploration, indicateurs, détection statistique, interface, puis Machine Learning. Cette version finale du rapport reprend la structure du document initial issu du PDF, mais l'enrichit avec les éléments effectivement livrés dans le dépôt : modules Python, notebooks exécutés, fichiers de données, captures d'application, figures analytiques, modèles sauvegardés et diagrammes UML.
+
+Le chapitre~\ref{chap:cadre} précise le cadre institutionnel et les besoins. Le chapitre~\ref{chap:etat_art} présente les concepts utiles. Le chapitre~\ref{chap:donnees} détaille les données et leur préparation. Le chapitre~\ref{chap:methodo} expose la méthodologie mathématique. Le chapitre~\ref{chap:real} décrit la réalisation logicielle phase par phase. Le chapitre~\ref{chap:resultats} analyse les résultats obtenus. Le chapitre~\ref{chap:concl} conclut et ouvre les perspectives.
 
 %==============================================================================
 \chapter{Cadre institutionnel et analyse des besoins}
@@ -180,27 +212,54 @@ Le présent projet s'inscrit dans cette logique : il propose un système analyti
   \item envoyer, lorsque la configuration est disponible, des notifications pour les alertes critiques.
 \end{itemize}
 
+\begin{table}[H]
+  \centering
+  \caption{Traçabilité entre besoins fonctionnels et composants réalisés}
+  \begin{tabular}{p{4cm}p{5cm}p{5cm}}
+    \toprule
+    Besoin & Réalisation applicative & Modules principaux \\
+    \midrule
+    Synthèse marché & Accueil et page Marché BVC & \texttt{Accueil.py}, \texttt{1\_Marche\_BVC.py}, \texttt{market\_stress.py} \\
+    Analyse instrument & Page Instruments & \texttt{2\_Instruments.py}, \texttt{indicators.py}, \texttt{charts.py} \\
+    Alertes statistiques & Centre d'alertes filtrable & \texttt{3\_Alertes.py}, \texttt{anomaly\_detector.py} \\
+    Import de données & Page Import données & \texttt{4\_Import\_donnees.py}, \texttt{data\_loader.py}, \texttt{data\_cache.py} \\
+    Détection ML & Page Détection ML & \texttt{5\_Detection\_ML.py}, \texttt{ml\_models.py} \\
+    Notifications & Envoi optionnel e-mail / Slack & \texttt{notifications.py}, \texttt{critical\_alert\_notifier.py} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \section{Besoins non fonctionnels}
-Les besoins non fonctionnels concernent principalement la performance, la robustesse et l'exploitabilité du système. Le recours aux fichiers Parquet permet de réduire les temps de rechargement par rapport à une lecture directe du fichier Excel. La séparation entre les modules de calcul dans \texttt{src/} et l'interface Streamlit garantit une meilleure maintenabilité. Enfin, les exports CSV/Excel et les jeux de données intermédiaires assurent une traçabilité utile pour la validation métier.
+Les besoins non fonctionnels concernent principalement la performance, la robustesse et l'exploitabilité du système. Le recours aux fichiers Parquet permet de réduire les temps de rechargement par rapport à une lecture directe du fichier Excel. La séparation entre les modules de calcul dans \texttt{src/} et l'interface Streamlit garantit une meilleure maintenabilité. Les exports CSV/Excel et les jeux de données intermédiaires assurent une traçabilité utile pour la validation métier.
+
+La solution doit également rester explicable : un analyste doit pouvoir comprendre pourquoi une observation est signalée. C'est la raison pour laquelle les méthodes statistiques, les scores de consensus et les descriptions d'anomalies sont conservés dans les sorties. Les modèles ML sont utilisés comme complément, et non comme unique source de décision.
 
 \section{Contraintes}
-Données confidentielles, formats imposés par l'entreprise, absence de labels d'anomalies pour l'apprentissage supervisé, contraintes de temps de stage.
+Données confidentielles, formats imposés par l'entreprise, absence de labels d'anomalies pour l'apprentissage supervisé, contraintes de temps de stage. Le périmètre intraday disponible dans le jeu livré ne couvre pas toutes les séances de l'année, ce qui limite l'évaluation fine des comportements microstructurels. Enfin, le choix de Streamlit répond à un besoin de prototypage rapide et de démonstration ; une exploitation multi-utilisateur en production nécessiterait une architecture applicative plus robuste.
 
 %==============================================================================
 \chapter{État de l'art et concepts}
 \label{chap:etat_art}
 
 \section{Microstructure et surveillance}
-La microstructure étudie la formation des prix et la liquidité à partir des ordres et des transactions. Les indicateurs usuels incluent le spread, le volume, la volatilité réalisée et des mesures de déséquilibre (order imbalance).
+La microstructure étudie la formation des prix et la liquidité à partir des ordres et des transactions. Elle s'intéresse notamment au rôle du carnet d'ordres, aux volumes échangés, au spread, à la pression acheteuse ou vendeuse et à la vitesse d'arrivée des transactions. Dans un contexte de surveillance, ces informations permettent d'aller au-delà des seules variations de prix : un mouvement de cours peut être interprété différemment selon qu'il s'accompagne d'un volume exceptionnel, d'un déséquilibre marqué ou d'une concentration sur quelques instruments.
+
+Les indicateurs usuels incluent le spread, le volume, la volatilité réalisée, le VWAP et des mesures de déséquilibre comme l'Order Imbalance Ratio. Le projet combine ces indicateurs avec des métriques de marché global telles que la breadth, la concentration HHI et le score de stress.
 
 \section{Méthodes statistiques d'anomalies}
-Les approches classiques comprennent le Z-score, les percentiles, l'IQR (Tukey), les bandes de Bollinger et le CUSUM pour les ruptures de moyenne. Elles offrent une interprétabilité directe pour les équipes métier.
+Les approches classiques comprennent le Z-score, les percentiles, l'IQR (Tukey), les bandes de Bollinger et le CUSUM pour les ruptures de moyenne. Elles offrent une interprétabilité directe pour les équipes métier : chaque alerte peut être rattachée à un seuil, une distribution historique ou un contexte glissant.
+
+Une méthode unique peut cependant produire des faux positifs lorsque la série est asymétrique, non stationnaire ou bruitée. Le système réalisé applique donc plusieurs méthodes par indicateur et agrège leurs résultats dans un score de consensus. Cette logique rend l'alerte plus robuste : une observation signalée par plusieurs méthodes est priorisée par rapport à une observation détectée par un seul critère.
 
 \section{Machine Learning non supervisé}
-L'Isolation Forest isole les points atypiques par partitionnement aléatoire. L'autoencoder apprend une représentation compacte puis reconstruit l'entrée ; une erreur de reconstruction élevée suggère une anomalie. Ces méthodes complètent les seuils lorsque la relation entre variables est non linéaire.
+L'Isolation Forest isole les points atypiques par partitionnement aléatoire. L'autoencoder apprend une représentation compacte puis reconstruit l'entrée ; une erreur de reconstruction élevée suggère une anomalie. Ces méthodes complètent les seuils lorsque la relation entre variables est non linéaire ou lorsque l'anomalie résulte d'une combinaison de signaux plutôt que d'une seule variable extrême.
+
+Dans ce projet, les modèles sont utilisés dans un cadre non supervisé, car aucun jeu de labels métier exhaustif n'est disponible. Les résultats ML doivent donc être interprétés comme des signaux complémentaires, à comparer avec les alertes statistiques et à valider progressivement par retour métier.
 
 \section{Outils retenus}
-Python (pandas, numpy, scipy, scikit-learn, tensorflow), visualisation (matplotlib, seaborn, plotly), application web (Streamlit), stockage intermédiaire (Parquet).
+Python constitue le socle technique du projet : \texttt{pandas}, \texttt{numpy} et \texttt{scipy} pour le traitement de données et les statistiques ; \texttt{scikit-learn} pour l'Isolation Forest ; \texttt{tensorflow}/Keras pour l'autoencodeur ; \texttt{matplotlib}, \texttt{seaborn} et \texttt{plotly} pour la visualisation ; Streamlit pour l'interface multipage ; Parquet pour le stockage intermédiaire.
+
+Le choix de ces outils répond à trois critères : rapidité de prototypage, richesse des bibliothèques de data science et possibilité de conserver une chaîne reproductible depuis les notebooks jusqu'à l'application.
 
 %==============================================================================
 \chapter{Données et préparation}
@@ -209,19 +268,19 @@ Python (pandas, numpy, scipy, scikit-learn, tensorflow), visualisation (matplotl
 \section{Source principale}
 Le fichier \texttt{DATASET-2025.xlsx} contient notamment les feuilles : Indicateurs, Indices, Cours et Intraday. Chaque feuille a été analysée pour identifier les clés temporelles (\texttt{Jour}), les identifiants de titre (\texttt{Ticker}) et les champs de prix/volume.
 
-Le périmètre exploité couvre 247 séances de l'année 2025 et 80 instruments. Cette couverture permet de construire une base suffisante pour observer les régimes de marché, les variations de liquidité et les signaux de microstructure sur une période complète.
+Le périmètre exploité couvre 247 séances de l'année 2025 et 80 instruments dans la feuille des cours. La feuille intraday disponible contient 403\,467 lignes sur 23 séances et 77 instruments. Cette couverture permet de construire une base suffisante pour observer les régimes de marché, les variations de liquidité et les signaux de microstructure, tout en gardant à l'esprit que l'intraday reste partiel par rapport à l'année complète.
 
 \begin{table}[H]
   \centering
   \caption{Structure fonctionnelle du fichier de données utilisé}
-  \begin{tabular}{lll}
+  \begin{tabular}{p{2.6cm}p{3.2cm}p{3cm}p{5.2cm}}
     \toprule
-    Feuille & Contenu principal & Utilisation dans le projet \\
+    Feuille & Périmètre observé & Contenu principal & Utilisation dans le projet \\
     \midrule
-    \texttt{Indices} & MASI, volumes, séries marché & Indicateurs globaux et stress \\
-    \texttt{Cours} & Prix, volumes, informations titres & Analyse par instrument \\
-    \texttt{Indicateurs} & Variables complémentaires & Enrichissement et contrôles \\
-    \texttt{Intraday} & Transactions et flux d'ordres & OIR, OAR, VWAP, anomalies micro \\
+    \texttt{Indicateurs} & 247 séances & Volumes, quantités, contrats & Indicateurs agrégés et contrôles marché \\
+    \texttt{Indices} & 247 séances & MASI, MSI20, variations & Rendements, volatilité, corrélations et stress \\
+    \texttt{Cours} & 19\,165 lignes, 80 titres & Prix, volumes, spread, libellés & Analyse par instrument et alertes titres \\
+    \texttt{Intraday} & 403\,467 lignes, 23 séances & Transactions, heure, sens, quantité & OIR, OAR, VWAP et anomalies microstructurelles \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -236,8 +295,10 @@ Le module \texttt{src/data\_loader.py} assure :
   \item validation de schéma pour l'upload.
 \end{itemize}
 
+Le nettoyage ne modifie pas la logique métier des données : il vise à rendre les noms de colonnes manipulables, à fiabiliser les dates, à supprimer les colonnes techniques vides et à préparer les jointures. Cette étape est essentielle, car les feuilles Excel combinent des libellés métiers, des espaces, des accents et parfois des colonnes sans nom. Les contrôles de format sont réutilisés dans la page d'import afin d'éviter de lancer le pipeline sur un fichier incompatible.
+
 \section{Mise en cache}
-Les jeux enrichis sont exportés en Parquet pour accélérer les notebooks et l'application.
+Les jeux enrichis sont exportés en Parquet pour accélérer les notebooks et l'application. Cette séparation évite de recalculer toute la chaîne à chaque ouverture du tableau de bord. Les fichiers CSV et Excel restent utilisés pour les seuils, les exports de validation et les résultats consultables hors application.
 
 \begin{table}[H]
   \centering
@@ -252,6 +313,7 @@ Les jeux enrichis sont exportés en Parquet pour accélérer les notebooks et l'
     \texttt{all\_anomalies.parquet} & Anomalies consolidées \\
     \texttt{ml\_anomalies.parquet} & Résultats des modèles ML \\
     \texttt{alert\_scores.parquet} & Scores d'alerte et sévérités \\
+    \texttt{anomalies\_statistiques\_2025.xlsx} & Export Excel de validation métier \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -279,8 +341,14 @@ La \textbf{breadth} mesure la fraction de titres en hausse le jour $t$. L'indice
 \mathrm{HHI}_t=\sum_i s_{i,t}^2, \qquad s_{i,t}=\frac{v_{i,t}}{\sum_j v_{j,t}} .
 \end{equation}
 
+Le module \texttt{market\_stress.py} ajoute un score de stress marché sur $[0,100]$. Il agrège trois composantes disponibles : volatilité du MASI, faiblesse de la breadth et déséquilibre moyen absolu des flux d'ordres. Chaque composante est normalisée par rang percentile ou par transformation directe, puis la moyenne des composantes disponibles donne le score final :
+\begin{equation}
+\mathrm{Stress}_t=\mathrm{moyenne}\left(\mathrm{StressVol}_t,\mathrm{StressBreadth}_t,\mathrm{StressOIR}_t\right).
+\end{equation}
+Le score est ensuite converti en régime qualitatif : calme, faible, modéré ou élevé.
+
 \section{Indicateurs par instrument}
-Rendement, range, spread, volatilités rolling, volume relatif, turnover, RSI(14), momentum, score de liquidité composite (combinaison de rangs percentiles cross-sectionnels par jour).
+Rendement, range, spread, volatilités rolling, volume relatif, turnover, RSI(14), momentum, segment de cotation et score de liquidité composite sont calculés au niveau titre. Le score de liquidité combine des rangs percentiles journaliers : turnover, volume relatif et spread. Les deux premiers augmentent la liquidité, tandis qu'un spread élevé la réduit.
 
 \section{Flux d'ordres intraday}
 Les transactions sont dédupliquées par identifiant. Une classification \emph{tick rule} (Lee-Ready simplifiée) détermine si la transaction est plutôt initiée côté achat ou vente selon la variation de prix transaction à transaction. L'Order Imbalance Ratio s'écrit
@@ -304,7 +372,7 @@ Le CUSUM cumule des écarts standardisés pour détecter des dérives de moyenne
 Chaque méthode produit une sévérité ordonnée, convertie en score entier puis moyennée pour un \emph{score de consensus} et une sévérité finale.
 
 \section{Score d'alerte composite (pré-ML)}
-Une combinaison pondérée de signaux binaires (rendement, volume, volatilité, OIR, OAR) fournit un score sur $[0,100]$ et une sévérité discrétisée.
+Une combinaison pondérée de signaux binaires (rendement, volume, volatilité, OIR, OAR) fournit un score sur $[0,100]$ et une sévérité discrétisée. Le module \texttt{compute\_alert\_scores} utilise les poids suivants : 25\,\% pour le rendement, 25\,\% pour le volume relatif, 20\,\% pour la volatilité, 15\,\% pour l'OIR et 15\,\% pour l'OAR. Ce score sert à prioriser les observations avant l'analyse ML.
 
 \section{Machine Learning}
 \subsection{Prétraitement}
@@ -320,7 +388,7 @@ Minimisation de l'erreur quadratique moyenne de reconstruction ; seuil sur l'err
 \begin{equation}
 \mathrm{ML}=0{,}6\times(100\,\mathrm{IF}_{\mathrm{norm}})+0{,}4\times(100\,\mathrm{AE}_{\mathrm{norm}}).
 \end{equation}
-Les seuils de sévérité finale ML sont appliqués sur ce score combiné.
+Les seuils de sévérité finale ML sont appliqués sur ce score combiné : normal en dessous de 40, faible à partir de 40, modéré à partir de 60 et critique à partir de 80. Si un seul modèle est disponible, son score normalisé est utilisé seul afin de conserver une sortie homogène.
 
 \input{chapitre_formules_detail.tex}
 
@@ -338,11 +406,33 @@ Les seuils de sévérité finale ML sont appliqués sur ce score combiné.
   \item \texttt{app/} : application Streamlit multipages.
 \end{itemize}
 
+\begin{table}[H]
+  \centering
+  \caption{Responsabilités des principaux modules Python}
+  \begin{tabular}{p{4.2cm}p{10.2cm}}
+    \toprule
+    Module & Responsabilité \\
+    \midrule
+    \texttt{data\_loader.py} & Lecture Excel, normalisation, validation de format et résumé du fichier chargé. \\
+    \texttt{indicators.py} & Calcul des indicateurs marché, instrument, flux d'ordres et scores d'alerte. \\
+    \texttt{anomaly\_detector.py} & Détection statistique multi-méthodes, consensus et consolidation des anomalies. \\
+    \texttt{market\_stress.py} & Construction du score de stress marché et du score de qualité associé. \\
+    \texttt{instrument\_segment.py} & Enrichissement par segment et secteur lorsque les référentiels sont disponibles. \\
+    \texttt{volume\_forecast.py} & Prévision du volume marché par ARIMA, Prophet optionnel ou méthode naïve de secours. \\
+    \texttt{ml\_models.py} & Entraînement, sauvegarde et application des modèles Isolation Forest et Autoencoder. \\
+    \texttt{notifications.py} & Envoi optionnel des notifications SMTP et Slack. \\
+    \texttt{critical\_alert\_notifier.py} & Déduplication et orchestration des alertes critiques à notifier. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \section{Phase 1 --- Exploration}
 Notebook \texttt{01\_exploration.ipynb} : distributions, premières agrégations, contrôle qualité. Exemple de figure : corrélations (figure~\ref{fig:corr}).
 
 \section{Phase 2 --- Indicateurs}
-Module \texttt{src/indicators.py}. Figures illustratives :
+Module \texttt{src/indicators.py}. Cette phase produit les jeux de données enrichis utilisés par la détection et par l'interface. Les indicateurs marché intègrent MASI, MSI20, volatilité, volume relatif, breadth, concentration HHI, concentration top 5 et VaR historique. Les indicateurs instrument couvrent la volatilité, le spread, le turnover, le RSI, le momentum et la liquidité. Les indicateurs intraday agrègent OIR, OAR, VWAP, volatilité intraday et nombre de transactions.
+
+Figures illustratives :
 \begin{figure}[H]
   \centering
   \fig[width=0.92\textwidth]{01_indicateurs_marche.png}
@@ -368,7 +458,7 @@ Module \texttt{src/indicators.py}. Figures illustratives :
 \end{figure}
 
 \section{Phase 3 --- Détection statistique}
-Module \texttt{src/anomaly\_detector.py}. Export \texttt{anomalies\_statistiques\_2025.xlsx} pour validation métier.
+Module \texttt{src/anomaly\_detector.py}. La détection est appliquée séparément au niveau marché, instrument et flux d'ordres, puis consolidée dans un tableau unique. Chaque ligne conserve le niveau d'analyse, l'indicateur, la valeur, la sévérité finale, le score de consensus et le nombre de méthodes en alerte. L'export \texttt{anomalies\_statistiques\_2025.xlsx} sert de support de validation métier.
 
 \begin{figure}[H]
   \centering
@@ -435,7 +525,7 @@ La page Machine Learning permet de comparer les signaux issus de l'Isolation For
 La page d'import répond à un besoin de réutilisation : un nouveau fichier respectant la même structure peut être chargé, validé puis traité afin de recalculer les indicateurs et anomalies sans intervention directe dans le code.
 
 \section{Phase 5 --- Machine Learning}
-Module \texttt{src/ml\_models.py}, notebook \texttt{04\_machine\_learning.ipynb}, sauvegardes dans \texttt{models/}.
+Module \texttt{src/ml\_models.py}, notebook \texttt{04\_machine\_learning.ipynb}, sauvegardes dans \texttt{models/}. Les modèles sont entraînés par niveau lorsque les features nécessaires sont disponibles : marché, instrument et flux d'ordres. Les résultats sont exportés dans \texttt{ml\_anomalies.csv}/Parquet et consultables depuis la page Streamlit dédiée.
 
 \begin{figure}[H]
   \centering
@@ -468,7 +558,7 @@ Module \texttt{src/ml\_models.py}, notebook \texttt{04\_machine\_learning.ipynb}
 \end{figure}
 
 \section{Pipeline d'upload}
-La fonction \texttt{process\_uploaded\_file} rejoue : chargement Excel, validation, calculs d'indicateurs, détection, puis affichage dans l'interface.
+La fonction \texttt{process\_uploaded\_file} rejoue : chargement Excel, validation, calculs d'indicateurs, score de stress, scores d'alerte, détection statistique, calcul des seuils puis affichage dans l'interface. Le résultat est gardé en session Streamlit pour permettre une analyse immédiate du fichier importé sans écraser les artefacts de référence.
 
 \section{Notifications critiques}
 Le module \texttt{critical\_alert\_notifier.py} complète le centre d'alertes par un mécanisme de notification optionnel. Lorsque les variables d'environnement sont configurées, les alertes critiques peuvent être transmises par e-mail ou Slack. Une déduplication par fichier JSON évite de renvoyer plusieurs fois la même alerte, ce qui rend le mécanisme plus adapté à un usage opérationnel.
@@ -489,11 +579,15 @@ Les indicateurs permettent une lecture cohérente à trois niveaux : tendance et
     \midrule
     Séances analysées & 247 \\
     Instruments analysés & 80 \\
+    Lignes intraday disponibles & 403\,467 \\
+    Séances intraday disponibles & 23 \\
     Anomalies consolidées & 18\,797 \\
     Alertes critiques & 1\,839 \\
     Alertes modérées & 4\,747 \\
+    Alertes faibles & 12\,211 \\
     Instruments alertés & 78 \\
-    Anomalies ML & 1\,752 \\
+    Observations ML exportées & 1\,752 \\
+    Observations ML signalées (faible à critique) & 366 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -517,6 +611,22 @@ La multiplicité des méthodes réduit le risque de sur-détection liée à un s
 
 Cette distribution est cohérente avec le rôle d'un système d'alerte : la majorité des signaux reste de faible intensité, tandis que les alertes critiques constituent un sous-ensemble plus restreint, prioritaire pour l'analyse métier. Les heatmaps et chronologies permettent ensuite de contextualiser les concentrations d'alertes par période ou par instrument.
 
+\begin{table}[H]
+  \centering
+  \caption{Répartition des anomalies par niveau d'analyse et sévérité}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Niveau & Faible & Modéré & Critique & Total \\
+    \midrule
+    Marché global & 160 & 44 & 9 & 213 \\
+    Instrument & 10\,813 & 4\,112 & 1\,731 & 16\,656 \\
+    Flux d'ordres & 1\,238 & 591 & 99 & 1\,928 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Les anomalies instrument représentent la majorité des signaux, ce qui est attendu : chaque séance est observée sur plusieurs titres et plusieurs indicateurs. Les anomalies de marché global sont moins nombreuses mais plus synthétiques ; elles servent à contextualiser les alertes par titre. Les anomalies de flux d'ordres apportent une lecture microstructurelle complémentaire, notamment sur l'OIR, l'OAR, la déviation VWAP, le nombre de transactions et la volatilité intraday.
+
 \begin{figure}[H]
   \centering
   \fig[width=0.92\textwidth]{10_scores_alertes.png}
@@ -532,6 +642,23 @@ Cette distribution est cohérente avec le rôle d'un système d'alerte : la majo
 \section{Résultats Machine Learning}
 Les modèles non supervisés mettent en évidence des observations aux combinaisons de features atypiques. La comparaison avec la phase statistique distingue trois catégories : anomalies communes, anomalies spécifiques statistiques et anomalies spécifiques ML. Cette distinction est importante car une anomalie statistique peut être due à une variable isolée, tandis qu'un modèle ML peut détecter une combinaison inhabituelle de plusieurs variables.
 
+L'export \texttt{ml\_anomalies.csv} contient 1\,752 observations scorées : 1\,631 au niveau instrument, 101 au niveau flux d'ordres et 20 au niveau marché. Parmi elles, 366 observations sont classées de faible à critique selon le score combiné.
+
+\begin{table}[H]
+  \centering
+  \caption{Répartition des observations ML par sévérité}
+  \begin{tabular}{lrr}
+    \toprule
+    Sévérité ML & Nombre & Lecture opérationnelle \\
+    \midrule
+    Normal & 1\,386 & Observations conservées comme contexte de score \\
+    Faible & 338 & Signaux atypiques à faible priorité \\
+    Modéré & 22 & Observations à analyser en priorité intermédiaire \\
+    Critique & 6 & Signaux ML prioritaires \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 L'absence de labels métier exhaustifs empêche le calcul fiable de métriques supervisées classiques telles que précision, rappel ou AUC. L'évaluation repose donc sur l'analyse de la distribution des scores, la cohérence temporelle des alertes, la comparaison entre méthodes et l'interprétation par les analystes.
 
 \section{Limites}
@@ -539,8 +666,10 @@ Plusieurs limites doivent être prises en compte avant une industrialisation com
 \begin{itemize}
   \item \textbf{Absence de labels métier exhaustifs} : les modèles non supervisés ne peuvent pas être évalués comme des classifieurs supervisés.
   \item \textbf{Architecture batch} : le système traite des fichiers et non un flux temps réel ; les anomalies intraday très rapides ne sont donc pas détectées instantanément.
+  \item \textbf{Périmètre intraday partiel} : la feuille intraday disponible couvre 23 séances, ce qui limite l'analyse annuelle des phénomènes de microstructure.
   \item \textbf{Calibrage des seuils} : les seuils statistiques et ML sont établis sur les données disponibles et doivent être ajustés avec les retours métier.
   \item \textbf{Scalabilité applicative} : Streamlit est adapté au prototypage et à la démonstration, mais un déploiement multi-utilisateur nécessiterait une architecture plus robuste.
+  \item \textbf{Validation technique} : le dépôt ne contient pas encore de suite de tests automatisés complète ; la validation repose surtout sur les notebooks exécutés, les exports et les parcours manuels de l'application.
   \item \textbf{Confidentialité} : certaines analyses doivent rester anonymisées ou limitées dans le rapport.
 \end{itemize}
 
@@ -561,7 +690,9 @@ Le projet apporte une base concrète pour renforcer la surveillance analytique :
 \section{Bilan}
 Ce projet a permis de concevoir et de mettre en œuvre une chaîne complète de surveillance intelligente : données $\rightarrow$ indicateurs $\rightarrow$ anomalies statistiques $\rightarrow$ Machine Learning $\rightarrow$ visualisation et import de nouveaux fichiers. L'approche retenue répond à la problématique initiale en transformant des données hétérogènes en signaux exploitables par les équipes de surveillance.
 
-Le système obtenu combine trois qualités essentielles : l'interprétabilité des indicateurs financiers, la robustesse des méthodes statistiques et la capacité des modèles non supervisés à repérer des combinaisons atypiques. L'application Streamlit rend ces résultats accessibles à travers des vues synthétiques, des filtres opérationnels et des exports.
+Le système obtenu combine trois qualités essentielles : l'interprétabilité des indicateurs financiers, la robustesse des méthodes statistiques et la capacité des modèles non supervisés à repérer des combinaisons atypiques. L'application Streamlit rend ces résultats accessibles à travers des vues synthétiques, des filtres opérationnels, des exports et un mécanisme d'import rejouant la chaîne de calcul.
+
+Sur le périmètre 2025, le pipeline a produit une base consolidée de 18\,797 anomalies statistiques et un export ML de 1\,752 observations scorées. Ces résultats ne constituent pas une décision automatique ; ils forment une couche d'aide à l'analyse et de priorisation destinée à être affinée par les retours métier.
 
 \section{Perspectives}
 \begin{itemize}
@@ -569,7 +700,7 @@ Le système obtenu combine trois qualités essentielles : l'interprétabilité d
   \item \textbf{Temps réel} : remplacer le traitement batch par un pipeline de streaming pour détecter les signaux intraday en continu.
   \item \textbf{Deep learning séquentiel} : tester un LSTM-Autoencoder pour capturer les dépendances temporelles dans les séries de transactions.
   \item \textbf{API REST} : exposer les alertes et indicateurs à d'autres systèmes internes.
-  \item \textbf{Industrialisation} : ajouter authentification, logs applicatifs, supervision, conteneurisation et tests automatisés.
+  \item \textbf{Industrialisation} : ajouter authentification, logs applicatifs, supervision, conteneurisation, tests automatisés et gestion fine des droits d'accès.
 \end{itemize}
 
 %==============================================================================
@@ -648,5 +779,215 @@ Exécuter \texttt{run\_app.bat} à la racine du projet ou :
 cd app
 streamlit run Accueil.py
 \end{lstlisting}
+
+\chapter{Annexe D --- Diagrammes UML et architecture}
+
+Cette annexe regroupe quatre vues complémentaires du système : le diagramme de classes logique, le diagramme de cas d'utilisation, le diagramme de séquence du pipeline et le diagramme d'architecture applicative. Les diagrammes sont construits à partir de la structure réelle du projet : \texttt{app/}, \texttt{src/}, \texttt{data/}, \texttt{models/} et des pages Streamlit.
+
+\section{Diagramme de classes}
+
+Le diagramme de classes présente les principaux modules sous forme de classes logiques. Il met en évidence la séparation entre l'interface Streamlit, l'orchestration du cache, les modules métier, les modèles ML, les notifications et la persistance.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.8cm and 1.1cm,
+  cls/.style={draw, rounded corners=3pt, fill=blue!4, minimum width=3.6cm, text width=3.25cm, align=left, font=\scriptsize},
+  store/.style={draw, rounded corners=3pt, fill=yellow!12, minimum width=3.6cm, text width=3.25cm, align=left, font=\scriptsize},
+  arr/.style={-{Latex[length=2mm]}, thick}
+]
+\node[cls] (app) {\textbf{StreamlitApp}\\\rule{3cm}{0.2pt}\\Accueil.py\\Pages Marche, Instruments\\Alertes, Import, ML};
+\node[cls, below=of app] (cache) {\textbf{DataCache}\\\rule{3cm}{0.2pt}\\+ load\_base\_data()\\+ process\_uploaded\_file()};
+\node[cls, left=of cache] (charts) {\textbf{Charts}\\\rule{3cm}{0.2pt}\\+ chart\_masi()\\+ chart\_heatmap\_alerts()\\+ gauge\_market\_stress()};
+\node[cls, right=of cache] (notif) {\textbf{CriticalAlertNotifier}\\\rule{3cm}{0.2pt}\\+ collect\_critical\_rows()\\+ notify\_new\_critical\_alerts()};
+
+\node[cls, below left=1cm and 2.6cm of cache] (loader) {\textbf{DataLoader}\\\rule{3cm}{0.2pt}\\+ load\_excel()\\+ validate\_format()\\+ save\_to\_cache()};
+\node[cls, below=1cm of cache] (ind) {\textbf{Indicators}\\\rule{3cm}{0.2pt}\\+ compute\_market()\\+ compute\_instrument()\\+ compute\_orderflow()\\+ compute\_alert\_scores()};
+\node[cls, below right=1cm and 2.6cm of cache] (anom) {\textbf{AnomalyDetector}\\\rule{3cm}{0.2pt}\\+ detect\_zscore()\\+ detect\_iqr()\\+ detect\_bollinger()\\+ consolidate\_all()};
+
+\node[cls, below=of loader] (stress) {\textbf{MarketStress}\\\rule{3cm}{0.2pt}\\+ enrich\_market\_stress()\\+ stress\_summary\_latest()};
+\node[cls, below=of ind] (ml) {\textbf{MLModels}\\\rule{3cm}{0.2pt}\\+ IsolationForestDetector\\+ AutoencoderDetector\\+ apply\_ml\_detection()};
+\node[cls, below=of anom] (seg) {\textbf{InstrumentSegment}\\\rule{3cm}{0.2pt}\\+ assign\_segment()\\+ daily\_volume\_by\_segment()};
+
+\node[cls, below=of notif] (ns) {\textbf{Notifications}\\\rule{3cm}{0.2pt}\\+ NotificationSettings\\+ send\_email\_smtp()\\+ send\_slack\_webhook()};
+\node[store, below=1cm of ml] (store) {\textbf{DataStore}\\\rule{3cm}{0.2pt}\\DATASET-2025.xlsx\\Parquet enrichis\\CSV seuils/ref\\Modeles pkl/keras};
+
+\draw[arr] (app) -- (cache);
+\draw[arr] (app) -- (charts);
+\draw[arr] (app) -- (notif);
+\draw[arr] (cache) -- (loader);
+\draw[arr] (cache) -- (ind);
+\draw[arr] (cache) -- (anom);
+\draw[arr] (cache) -- (stress);
+\draw[arr] (cache) -- (ml);
+\draw[arr] (cache) -- (seg);
+\draw[arr] (notif) -- (ns);
+\draw[arr] (loader) -- (store);
+\draw[arr] (ind) -- (store);
+\draw[arr] (anom) -- (store);
+\draw[arr] (ml) -- (store);
+\draw[arr] (seg) -- (store);
+\draw[arr] (stress) -- (store);
+\end{tikzpicture}}
+\caption{Diagramme de classes logique du système de surveillance BVC.}
+\label{fig:uml_classes}
+\end{figure}
+
+\section{Diagramme de cas d'utilisation}
+
+Le diagramme de cas d'utilisation identifie les acteurs principaux et les fonctionnalités accessibles depuis l'application.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  actor/.style={draw, ellipse, fill=green!8, minimum width=2.7cm, minimum height=0.8cm, align=center, font=\scriptsize},
+  uc/.style={draw, ellipse, fill=blue!4, minimum width=3.7cm, minimum height=0.85cm, align=center, font=\scriptsize},
+  sys/.style={draw, rounded corners=6pt, fill=gray!4, minimum width=10.5cm, minimum height=8.7cm},
+  arr/.style={-{Latex[length=2mm]}, thick}
+]
+\node[sys, label={[font=\bfseries]above:Système de surveillance BVC}] (sys) at (5.8,0) {};
+
+\node[actor] (analyste) at (-1.0,2.8) {Analyste\\marché};
+\node[actor] (risque) at (-1.0,0.8) {Analyste\\risque};
+\node[actor] (admin) at (-1.0,-1.4) {Responsable\\données/IT};
+\node[actor] (direction) at (12.9,2.1) {Direction};
+\node[actor] (excel) at (12.9,-0.3) {Fichier\\Excel BVC};
+\node[actor] (mail) at (12.9,-2.4) {E-mail\\Slack};
+
+\node[uc] (uc1) at (3.2,3.1) {Consulter\\synthèse marché};
+\node[uc] (uc2) at (7.7,3.1) {Analyser MASI,\\volumes, stress};
+\node[uc] (uc3) at (3.2,1.6) {Analyser\\un instrument};
+\node[uc] (uc4) at (7.7,1.6) {Explorer OIR,\\OAR, VWAP};
+\node[uc] (uc5) at (3.2,0.1) {Filtrer anomalies\\et alertes};
+\node[uc] (uc6) at (7.7,0.1) {Exporter\\CSV/Excel};
+\node[uc] (uc7) at (3.2,-1.4) {Consulter\\détection ML};
+\node[uc] (uc8) at (7.7,-1.4) {Importer nouveau\\fichier Excel};
+\node[uc] (uc9) at (3.2,-2.9) {Exécuter\\pipeline batch};
+\node[uc] (uc10) at (7.7,-2.9) {Notifier alertes\\critiques};
+
+\draw[arr] (analyste) -- (uc1);
+\draw[arr] (analyste) -- (uc2);
+\draw[arr] (analyste) -- (uc5);
+\draw[arr] (analyste) -- (uc7);
+\draw[arr] (risque) -- (uc3);
+\draw[arr] (risque) -- (uc4);
+\draw[arr] (risque) -- (uc5);
+\draw[arr] (risque) -- (uc6);
+\draw[arr] (admin) -- (uc8);
+\draw[arr] (admin) -- (uc9);
+\draw[arr] (excel) -- (uc8);
+\draw[arr] (uc8) -- (uc9);
+\draw[arr] (uc9) -- (uc1);
+\draw[arr] (uc9) -- (uc5);
+\draw[arr] (direction) -- (uc6);
+\draw[arr] (direction) -- (uc1);
+\draw[arr] (uc5) -- (uc10);
+\draw[arr] (uc10) -- (mail);
+\end{tikzpicture}}
+\caption{Diagramme de cas d'utilisation du système.}
+\label{fig:uml_usecase}
+\end{figure}
+
+\section{Diagramme de séquence}
+
+Le diagramme de séquence décrit le scénario principal : chargement de l'application, import éventuel d'un nouveau fichier Excel, calcul des indicateurs, détection des anomalies, sauvegarde des résultats et notification des alertes critiques.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize,
+  head/.style={draw, fill=blue!8, rounded corners=2pt, minimum width=2cm, minimum height=0.6cm, align=center},
+  msg/.style={-{Latex[length=2mm]}, thick},
+  ret/.style={-{Latex[length=2mm]}, dashed},
+  life/.style={dashed, gray}
+]
+\foreach \x/\name in {0/User,2/Streamlit,4/DataCache,6/DataLoader,8/Indicators,10/Anomaly,12/ML,14/Parquet,16/Notif} {
+  \node[head] (\name) at (\x,0) {\name};
+  \draw[life] (\x,-0.35) -- (\x,-9.8);
+}
+
+\draw[msg] (0,-0.8) -- node[above]{ouvrir application} (2,-0.8);
+\draw[msg] (2,-1.35) -- node[above]{load\_base\_data()} (4,-1.35);
+\draw[msg] (4,-1.9) -- node[above]{read\_parquet()} (14,-1.9);
+\draw[ret] (14,-2.45) -- node[above]{DataFrames} (4,-2.45);
+\draw[ret] (4,-3.0) -- node[above]{données chargées} (2,-3.0);
+\draw[ret] (2,-3.55) -- node[above]{dashboard} (0,-3.55);
+
+\draw[msg] (0,-4.35) -- node[above]{upload Excel} (2,-4.35);
+\draw[msg] (2,-4.9) -- node[above]{process\_uploaded\_file()} (4,-4.9);
+\draw[msg] (4,-5.45) -- node[above]{load\_excel()} (6,-5.45);
+\draw[ret] (6,-6.0) -- node[above]{feuilles nettoyées} (4,-6.0);
+\draw[msg] (4,-6.55) -- node[above]{compute KPIs} (8,-6.55);
+\draw[ret] (8,-7.1) -- node[above]{indicateurs} (4,-7.1);
+\draw[msg] (4,-7.65) -- node[above]{detect anomalies} (10,-7.65);
+\draw[ret] (10,-8.2) -- node[above]{anomalies consolidées} (4,-8.2);
+\draw[msg] (4,-8.75) -- node[above]{apply ML} (12,-8.75);
+\draw[msg] (4,-9.3) -- node[above]{save Parquet/CSV} (14,-9.3);
+\draw[msg] (2,-9.85) -- node[above]{notify critical alerts} (16,-9.85);
+\end{tikzpicture}}
+\caption{Diagramme de séquence du pipeline de traitement et de restitution.}
+\label{fig:uml_sequence}
+\end{figure}
+
+\section{Diagramme d'architecture}
+
+Le diagramme d'architecture montre l'organisation en couches : utilisateurs, présentation Streamlit, orchestration, domaine métier, données, modèles et services externes.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  layer/.style={draw, rounded corners=5pt, fill=gray!5, minimum width=13.5cm, minimum height=1.1cm, align=center, font=\small\bfseries},
+  comp/.style={draw, rounded corners=3pt, fill=white, minimum width=2.2cm, minimum height=0.65cm, align=center, font=\scriptsize},
+  arr/.style={-{Latex[length=2mm]}, thick}
+]
+\node[layer, fill=green!8] (users) at (0,6.5) {Utilisateurs};
+\node[comp] at (-4.3,5.85) {Analyste\\marché};
+\node[comp] at (0,5.85) {Analyste\\risque};
+\node[comp] at (4.3,5.85) {Admin\\données};
+
+\node[layer, fill=blue!8] (app) at (0,4.8) {Couche présentation -- app/ Streamlit};
+\node[comp] at (-5.2,4.15) {Accueil.py};
+\node[comp] at (-3.0,4.15) {Marche\\BVC};
+\node[comp] at (-0.8,4.15) {Instruments};
+\node[comp] at (1.4,4.15) {Alertes};
+\node[comp] at (3.6,4.15) {Import};
+\node[comp] at (5.8,4.15) {Détection\\ML};
+
+\node[layer, fill=yellow!12] (orch) at (0,3.0) {Couche orchestration -- app/utils};
+\node[comp] at (-2.3,2.35) {data\_cache.py};
+\node[comp] at (0,2.35) {charts.py};
+\node[comp] at (2.3,2.35) {bvc\_theme.py};
+
+\node[layer, fill=orange!10] (domain) at (0,1.2) {Couche domaine métier -- src/};
+\node[comp] at (-5.5,0.55) {data\\loader};
+\node[comp] at (-3.3,0.55) {indicators};
+\node[comp] at (-1.1,0.55) {anomaly\\detector};
+\node[comp] at (1.1,0.55) {market\\stress};
+\node[comp] at (3.3,0.55) {ml\\models};
+\node[comp] at (5.5,0.55) {notifications};
+
+\node[layer, fill=red!7] (data) at (0,-0.8) {Couche données et modèles};
+\node[comp] at (-4.5,-1.45) {Excel\\DATASET};
+\node[comp] at (-1.5,-1.45) {Parquet\\enrichis};
+\node[comp] at (1.5,-1.45) {CSV\\seuils/ref};
+\node[comp] at (4.5,-1.45) {Modeles\\pkl/keras};
+
+\node[layer, fill=purple!8] (ext) at (0,-2.6) {Services externes optionnels};
+\node[comp] at (-1.5,-3.25) {SMTP};
+\node[comp] at (1.5,-3.25) {Slack\\Webhook};
+
+\draw[arr] (0,5.45) -- (0,5.2);
+\draw[arr] (0,3.8) -- (0,3.45);
+\draw[arr] (0,1.95) -- (0,1.65);
+\draw[arr] (0,-0.05) -- (0,-0.45);
+\draw[arr] (5.5,0.2) -- (1.5,-2.9);
+\end{tikzpicture}}
+\caption{Diagramme d'architecture multicouche du projet.}
+\label{fig:uml_architecture}
+\end{figure}
 
 \end{document}

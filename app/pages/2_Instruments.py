@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 import streamlit as st
 
 from app.utils.bvc_theme import inject_bvc_theme
+from app.utils.bvc_ui import render_page_header
 
 inject_bvc_theme()
 
@@ -18,8 +19,11 @@ import plotly.express as px
 
 # page_config défini dans Accueil.py
 
-st.title("🔍 Analyse par Instrument")
-st.caption("Profil complet d'un titre : cours, volatilité, liquidité, flux d'ordres")
+render_page_header(
+    "Analyse par Instrument",
+    "Cours, volatilité, liquidité, flux d'ordres et comparaison sectorielle",
+    icon="🔍",
+)
 
 from app.utils.data_cache import load_base_data
 from app.utils.charts import (

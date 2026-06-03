@@ -161,6 +161,33 @@ div[data-testid="metric-container"],
 [data-testid="stMetricValue"] { color: #002366 !important; }
 [data-testid="stMetricLabel"] p { color: #5a6b8a !important; font-size: 11px !important; }
 
+/*
+ * Sidebar : la règle « stSidebar * { color:#fff } » rend les libellés métriques
+ * invisibles sur fond #EAF0FB — forcer texte sombre dans les cartes KPI.
+ */
+[data-testid="stSidebar"] [data-testid="metric-container"],
+[data-testid="stSidebar"] [data-testid="stMetric"] {
+    background: #EAF0FB !important;
+    border: 1px solid #b8c9e8 !important;
+    border-left: 4px solid #C8A84B !important;
+}
+[data-testid="stSidebar"] [data-testid="stMetricLabel"] p,
+[data-testid="stSidebar"] [data-testid="stMetricLabel"] label,
+[data-testid="stSidebar"] [data-testid="stMetricLabel"] div,
+[data-testid="stSidebar"] [data-testid="stMetricLabel"] {
+    color: #475569 !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+}
+[data-testid="stSidebar"] [data-testid="stMetricValue"],
+[data-testid="stSidebar"] [data-testid="stMetricValue"] p,
+[data-testid="stSidebar"] [data-testid="stMetricValue"] div,
+[data-testid="stSidebar"] [data-testid="stMetricValue"] label,
+[data-testid="stSidebar"] [data-testid="stMetricValue"] span {
+    color: #002366 !important;
+    font-weight: 700 !important;
+}
+
 .stTabs [data-baseweb="tab-list"] {
     background: transparent !important;
     border-bottom: 1px solid #c5d4eb !important;
@@ -252,6 +279,73 @@ hr { border-color: #c5d4eb !important; }
 
 footer, #MainMenu { visibility: hidden !important; }
 [data-testid="stToolbar"] { display: none !important; }
+
+/* Bandeau page + badges statut */
+.bvc-page-header {
+    background: linear-gradient(135deg, #002366 0%, #003087 70%, #1a4a8a 100%);
+    padding: 18px 24px;
+    border-radius: 10px;
+    margin-bottom: 1rem;
+    border: 1px solid #003087;
+}
+.bvc-page-header h1 {
+    color: #ffffff !important;
+    margin: 0 !important;
+    font-size: 1.55rem !important;
+    font-weight: 700 !important;
+}
+.bvc-page-header p {
+    color: #e8ecf5 !important;
+    margin: 6px 0 0 0 !important;
+    font-size: 0.92rem !important;
+}
+section[data-testid="stMain"] .bvc-page-header h1,
+section.main .bvc-page-header h1 { color: #ffffff !important; }
+section[data-testid="stMain"] .bvc-page-header p,
+section.main .bvc-page-header p { color: #f1f5ff !important; }
+
+.bvc-pill {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+.bvc-pill-value { font-size: 0.9rem; color: #334155 !important; font-weight: 500; }
+.bvc-pill-blue { background: #dbeafe; color: #1e40af !important; }
+.bvc-pill-gold { background: #fef3c7; color: #92400e !important; }
+.bvc-pill-green { background: #dcfce7; color: #166534 !important; }
+.bvc-pill-orange { background: #ffedd5; color: #c2410c !important; }
+.bvc-pill-red { background: #fee2e2; color: #b91c1c !important; }
+
+.bvc-nav-card {
+    background: #fff;
+    border: 1px solid #c5d4eb;
+    border-radius: 10px;
+    padding: 14px 12px 10px 12px;
+    min-height: 118px;
+    margin-bottom: 4px;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.bvc-nav-card:hover {
+    border-color: #003087;
+    box-shadow: 0 4px 14px rgba(0,35,102,0.1);
+}
+.bvc-nav-icon { font-size: 1.6rem; margin-bottom: 6px; }
+.bvc-nav-title { color: #002366 !important; font-weight: 700 !important; font-size: 0.95rem !important; }
+.bvc-nav-desc { color: #64748b !important; font-size: 0.78rem !important; line-height: 1.35 !important; margin-top: 4px !important; }
+
+[data-testid="stSidebar"] [data-testid="stPageLink"] a {
+    color: #fff !important;
+    text-decoration: none !important;
+}
+[data-testid="stSidebar"] [data-testid="stPageLink"] {
+    margin-bottom: 2px;
+}
 </style>
 """
 

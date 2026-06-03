@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 import streamlit as st
 
 from app.utils.bvc_theme import inject_bvc_theme
+from app.utils.bvc_ui import render_page_header
 
 inject_bvc_theme()
 
@@ -19,8 +20,11 @@ import plotly.graph_objects as go
 
 # page_config défini dans Accueil.py
 
-st.title("🚨 Centre d'Alertes")
-st.caption("Toutes les anomalies détectées — BVC 2025 | 6 méthodes statistiques | 3 niveaux")
+render_page_header(
+    "Centre d'Alertes",
+    "Anomalies consolidées — 6 méthodes statistiques · filtres · exports · notifications",
+    icon="🚨",
+)
 
 from app.utils.data_cache import load_base_data
 from src.critical_alert_notifier import (

@@ -1,0 +1,135 @@
+%==============================================================
+% AJOUTS A COLLER DANS LE RAPPORT : CAPTURES STREAMLIT
+%==============================================================
+
+%--------------------------------------------------------------
+% 1) A ajouter dans le preambule, apres \usepackage{graphicx}
+%--------------------------------------------------------------
+% Si le fichier .tex est dans le dossier rapport/ :
+\graphicspath{{assets/}{rapport/assets/}{screen_app/}}
+
+%--------------------------------------------------------------
+% 2) A inserer dans le Chapitre 3, section "TDB 1 -- Vue Marche Global"
+%    Idealement juste apres la maquette fig:tdb1.
+%--------------------------------------------------------------
+
+La figure~\ref{fig:app_accueil} presente la page d'accueil reelle de
+l'application Streamlit. Cette vue joue le role de tableau de synthese :
+elle regroupe les indicateurs globaux de marche, le nombre de seances
+analysees, le nombre d'instruments suivis, le score de stress ainsi que
+les dernieres alertes detectees. Elle permet donc a l'analyste de disposer
+d'une premiere lecture rapide de l'etat du marche avant d'entrer dans les
+pages d'analyse detaillee.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{screen_accueil.jpeg}
+  \caption{Page d'accueil de l'application Streamlit : indicateurs globaux,
+  score de stress de marche et synthese des alertes recentes.}
+  \label{fig:app_accueil}
+\end{figure}
+
+Cette page constitue le point d'entree fonctionnel du systeme. Les KPIs
+superieurs facilitent la surveillance quotidienne, tandis que le score de
+stress fournit une mesure agregee combinant volatilite, largeur de marche
+et desequilibre des flux d'ordres. L'objectif n'est pas uniquement de
+visualiser les donnees, mais de prioriser rapidement les zones necessitant
+une investigation.
+
+%--------------------------------------------------------------
+% 3) A inserer dans le Chapitre 3, section "TDB 3 -- Alertes Temps Reel"
+%    Juste apres le tcolorbox qui liste les indicateurs de la page Alertes.
+%--------------------------------------------------------------
+
+La figure~\ref{fig:app_alertes} illustre le centre d'alertes de
+l'application. Cette page est la plus operationnelle pour les equipes de
+surveillance, car elle permet de filtrer les anomalies selon plusieurs axes :
+periode, instrument, indicateur, methode de detection et severite.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{screen_alertes_heatmap.jpeg}
+  \caption{Page Alertes : filtres dynamiques, indicateurs agreges et heatmap
+  des anomalies detectees par instrument et par periode.}
+  \label{fig:app_alertes}
+\end{figure}
+
+La heatmap permet d'identifier rapidement les concentrations d'anomalies.
+Une concentration verticale indique un instrument regulierement signale,
+tandis qu'une concentration horizontale met en evidence une periode de
+marche plus instable. Cette representation facilite le passage d'une liste
+d'alertes brute a une lecture analytique orientee investigation.
+
+%--------------------------------------------------------------
+% 4) A inserer dans le Chapitre 4, section "Implementation du Pipeline de Donnees"
+%    Apres la sous-section "Gestion des cas limites".
+%--------------------------------------------------------------
+
+La figure~\ref{fig:app_import} montre la page d'import des donnees. Elle
+permet de charger un nouveau fichier Excel respectant la structure attendue,
+de verifier la presence des feuilles obligatoires et de relancer le pipeline
+de calcul sans intervention directe dans le code source.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{screen_import.jpeg}
+  \caption{Page Import donnees : chargement du fichier Excel, validation de
+  la structure et execution du pipeline de traitement.}
+  \label{fig:app_import}
+\end{figure}
+
+Cette fonctionnalite renforce la reutilisabilite du systeme. Elle separe
+l'usage metier de la couche technique : l'utilisateur peut importer les
+donnees, declencher les traitements et obtenir les fichiers Parquet enrichis
+sans manipuler les scripts Python. Elle constitue egalement un mecanisme de
+controle qualite, car les erreurs de format sont detectees avant le calcul
+des indicateurs.
+
+%--------------------------------------------------------------
+% 5) A inserer dans le Chapitre 4 ou 5, section "Description des fonctionnalites"
+%    Juste apres le tableau tab:fonctionnalites.
+%--------------------------------------------------------------
+
+La figure~\ref{fig:app_instruments} presente la page dediee a l'analyse par
+instrument. Elle complete la vision globale du marche par une lecture micro :
+cours, volatilite, volume relatif, liquidite, RSI et indicateurs de flux
+d'ordres.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{screen_instrument.jpeg}
+  \caption{Page Instruments : analyse detaillee d'un titre a travers les
+  indicateurs de prix, de volume, de volatilite, de liquidite et de flux
+  d'ordres.}
+  \label{fig:app_instruments}
+\end{figure}
+
+Cette vue est essentielle pour l'investigation d'une alerte. Lorsqu'un titre
+est signale par le moteur statistique ou par le modele ML, l'analyste peut
+revenir a cette page afin de comprendre si l'anomalie provient d'un mouvement
+de prix, d'un pic de volume, d'une degradation de liquidite ou d'un
+desequilibre du carnet d'ordres.
+
+%--------------------------------------------------------------
+% 6) A inserer dans le Chapitre 5, section "Resultats des Modeles de Detection"
+%    Apres la figure fig:scores_exemple ou apres la sous-section ML.
+%--------------------------------------------------------------
+
+La figure~\ref{fig:app_ml} presente la page de detection Machine Learning.
+Elle regroupe les scores issus de l'Isolation Forest et de l'Autoencoder,
+puis les transforme en niveaux de severite exploitables par les analystes.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{screen_ml_global.jpeg}
+  \caption{Page Detection ML : visualisation des scores Isolation Forest,
+  des erreurs de reconstruction Autoencoder et de la severite ML combinee.}
+  \label{fig:app_ml}
+\end{figure}
+
+Cette page permet de comparer l'approche statistique classique avec
+l'approche non supervisee. L'Isolation Forest met en evidence les observations
+isolees dans l'espace des variables, tandis que l'Autoencoder detecte les
+configurations difficiles a reconstruire. La combinaison des deux scores
+permet de renforcer la robustesse de la detection et de mieux prioriser les
+alertes critiques.

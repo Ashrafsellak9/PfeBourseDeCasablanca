@@ -115,11 +115,8 @@ def process_uploaded_file(file_bytes: bytes, filename: str) -> dict:
 
     Retourne un dict avec les mêmes clés que load_base_data().
     """
-    import io
-    file_obj = io.BytesIO(file_bytes)
-
-    # 1. Chargement
-    raw = load_excel(file_obj)
+    # 1. Chargement (bytes bruts — évite Path(BytesIO) si module en cache)
+    raw = load_excel(file_bytes)
 
     # 2. Validation du format
     errors = validate_format(raw)

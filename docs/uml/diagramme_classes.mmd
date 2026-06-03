@@ -1,0 +1,117 @@
+classDiagram
+    direction TB
+
+    class StreamlitApp {
+        +Accueil.py
+        +1_Marche_BVC.py
+        +2_Instruments.py
+        +3_Alertes.py
+        +4_Import_donnees.py
+        +5_Detection_ML.py
+    }
+
+    class DataCache {
+        +load_base_data()
+        +process_uploaded_file(file_bytes, filename)
+    }
+
+    class DataLoader {
+        +load_excel(filepath)
+        +validate_format(data)
+        +save_to_cache(data)
+        +load_from_cache()
+        +get_summary(data)
+    }
+
+    class Indicators {
+        +compute_market_indicators()
+        +compute_instrument_indicators()
+        +compute_orderflow_indicators()
+        +compute_alert_scores()
+        +compute_advance_decline_line()
+        +daily_top5_volume_concentration()
+    }
+
+    class AnomalyDetector {
+        +detect_zscore()
+        +detect_rolling_zscore()
+        +detect_iqr()
+        +detect_bollinger()
+        +detect_cusum()
+        +detect_multi_method()
+        +consolidate_all_anomalies()
+    }
+
+    class MLModels {
+        +IsolationForestDetector
+        +AutoencoderDetector
+        +train_all_models()
+        +apply_ml_detection()
+        +get_ml_anomalies()
+        +compare_methods()
+    }
+
+    class MarketStress {
+        +enrich_market_stress_score()
+        +market_quality_trend_5d()
+        +stress_summary_latest()
+    }
+
+    class InstrumentSegment {
+        +assign_instrument_segment()
+        +assign_instrument_secteur()
+        +daily_volume_by_segment()
+        +enrich_market_with_segment_volumes()
+    }
+
+    class VolumeForecast {
+        +VolumeForecastResult
+        +fit_volume_forecast()
+    }
+
+    class Charts {
+        +chart_masi()
+        +chart_instrument_profile()
+        +chart_anomalies_chronology()
+        +chart_heatmap_alerts()
+        +chart_market_stress()
+        +gauge_market_stress()
+    }
+
+    class CriticalAlertNotifier {
+        +collect_critical_rows_last_session()
+        +build_notification_lines()
+        +notify_new_critical_alerts()
+        +notification_status_summary()
+    }
+
+    class Notifications {
+        +NotificationSettings
+        +send_email_smtp()
+        +send_slack_webhook()
+        +format_multipart_message()
+    }
+
+    class DataStore {
+        +DATASET-2025.xlsx
+        +fichiers_parquet
+        +fichiers_csv
+        +modeles_pkl
+        +modeles_keras
+    }
+
+    StreamlitApp --> DataCache : charge donnees
+    StreamlitApp --> Charts : affiche figures
+    StreamlitApp --> VolumeForecast : prevision volume
+    StreamlitApp --> CriticalAlertNotifier : notifications
+    StreamlitApp --> MLModels : detection ML
+    DataCache --> DataLoader : import Excel
+    DataCache --> Indicators : calcul KPIs
+    DataCache --> AnomalyDetector : detection statistique
+    DataCache --> MarketStress : score stress
+    DataCache --> InstrumentSegment : segments
+    DataCache --> DataStore : lecture/ecriture
+    Indicators --> DataStore : export indicateurs
+    AnomalyDetector --> DataStore : export anomalies
+    MLModels --> DataStore : modeles et scores
+    CriticalAlertNotifier --> Notifications : envoi email/slack

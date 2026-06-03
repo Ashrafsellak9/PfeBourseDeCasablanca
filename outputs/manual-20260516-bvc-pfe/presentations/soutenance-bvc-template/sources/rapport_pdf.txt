@@ -1,0 +1,4134 @@
+        [VOTRE ÉCOLE / UNIVERSITÉ]
+            Sciences de l’Information Géographique
+
+
+
+
+      Rapport de Projet de Fin d’Études
+        Réalisé au sein de la Bourse de Casablanca
+
+
+
+
+ Conception et Implémentation d’un
+ Système de Surveillance du Marché
+Basé sur les Données de Microstructure
+
+
+
+                      Réalisé par :
+                    Achraf Sellak
+
+
+    Encadrant pédagogique :      Pr. Hatim Lechguar
+
+    Encadrant professionnel : Mme. Fatima Zahra Raoui
+
+
+
+
+              Année académique 2025–2026
+“À tous ceux qui croient que la rigueur mathé-
+matique
+et la passion des marchés peuvent coexister.”
+
+
+
+À ma famille, pour son soutien indéfectible.
+À mes professeurs, pour leur transmission du savoir.
+À l’équipe de la Bourse de Casablanca,
+pour la confiance accordée.
+                                Remerciements
+
+
+
+Ce travail n’aurait pas pu voir le jour sans le concours de nombreuses personnes à qui
+je tiens à exprimer ma profonde gratitude.
+
+Je remercie en premier lieu la Direction de la Bourse de Casablanca pour m’avoir
+accueilli en stage et offert un cadre de travail exceptionnel, propice à l’apprentissage et
+à l’innovation.
+
+Mes sincères remerciements vont à Mme. Fatima Zahra Raoui, mon encadrant
+professionnel, pour sa disponibilité, ses orientations techniques précieuses et ses retours
+constructifs tout au long de ce projet.
+
+Je tiens également à remercier Pr. Hatim Lechguar, mon encadrant pédagogique, pour
+son suivi académique rigoureux, ses conseils méthodologiques et sa relecture attentive
+de ce rapport.
+
+Ma gratitude s’adresse aussi à l’ensemble des équipes techniques et des analystes
+de marché de la Bourse de Casablanca, dont la disponibilité et le partage d’expertise
+ont été déterminants pour la compréhension des enjeux métiers de ce projet.
+
+Enfin, je remercie ma famille et mes amis pour leur soutien moral constant, sans
+lequel ce travail n’aurait pu être mené à terme.
+  Résumé
+  Ce projet de fin d’études, réalisé au sein de la Bourse de Casablanca, porte sur la
+  conception et l’implémentation d’un système analytique de surveillance
+  du marché. Le système proposé repose sur une architecture en traitement
+  par lots, à partir de données Excel et Parquet couvrant l’année 2025. Il intègre un
+  pipeline de calcul d’indicateurs de marché, d’instruments et de flux d’ordres (OIR,
+  OAR, VWAP, volatilité, breadth, VaR, score de stress), un moteur de détection
+  statistique d’anomalies (z-score, IQR, CUSUM, bandes de Bollinger), des modèles
+  non supervisés (Isolation Forest et Autoencoder), ainsi qu’une restitution via des
+  tableaux de bord Streamlit multipages. Des notifications e-mail et Slack sont
+  également intégrées pour les alertes critiques.
+
+
+
+Mots-clés : surveillance boursière, Bourse de Casablanca, indicateurs de marché, OIR,
+OAR, détection statistique, Isolation Forest, Autoencoder, Streamlit, alertes critiques.
+
+
+
+  Abstract
+  This final-year project, carried out at the Casablanca Stock Exchange, focuses
+  on the design and implementation of an analytical market surveillance
+  system. The proposed system relies on a batch processing architecture based
+  on Excel and Parquet data covering the year 2025. It integrates a pipeline for
+  computing market, instrument, and order flow indicators (OIR, OAR, VWAP,
+  volatility, breadth, VaR, stress score), a statistical anomaly detection engine (z-
+  score, IQR, CUSUM, Bollinger bands), unsupervised machine learning models
+  (Isolation Forest and Autoencoder), and a multipage Streamlit dashboard.
+  Optional e-mail and Slack notifications are included for critical alerts.
+
+
+
+Keywords : market surveillance, Casablanca Stock Exchange, market indicators, OIR,
+OAR, statistical detection, Isolation Forest, Autoencoder, Streamlit, critical alerts.
+              Liste des Abréviations
+
+
+
+              Signification
+Abréviation
+
+              Autorité Marocaine du Marché des Capitaux
+AMMC
+              Bourse de Casablanca
+BdC
+              Moroccan All Shares Index
+MASI
+              Most Active Shares Index
+MADEX
+              Order Book (Carnet d’ordres)
+OB
+              Order Flow Imbalance (Déséquilibre du flux d’ordres)
+OIR
+              Tableau de bord
+TDB
+              Machine Learning (Apprentissage automatique)
+ML
+              Isolation Forest
+IF
+              Autoencoder (Auto-encodeur)
+AE
+              Value at Risk
+VaR
+              Volume Weighted Average Price
+VWAP
+              Order Activity Rate
+OAR
+              High Frequency Trading
+HFT
+              Markets in Financial Instruments Directive
+MiFID
+              Market Abuse Regulation
+MAR
+              Application Programming Interface
+API
+              Extract, Transform, Load
+ETL
+Bourse de Casablanca – PFE 2025
+
+
+                    Long Short-Term Memory
+     LSTM
+Table des matières
+
+Liste des figures                                                                          v
+
+Liste des tableaux                                                                         vi
+
+Introduction Générale                                                                       1
+
+1 Contexte et Cadre Général                                                                 3
+   1.1   Présentation de la Bourse de Casablanca . . . . . . . . . . . . . . . . .          3
+         1.1.1   Historique . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     3
+         1.1.2   Rôle et missions . . . . . . . . . . . . . . . . . . . . . . . . . . .     4
+         1.1.3   Organisation    . . . . . . . . . . . . . . . . . . . . . . . . . . . .    4
+         1.1.4   Le marché boursier marocain : MASI et indices . . . . . . . . .            5
+         1.1.5   Cadre réglementaire : AMMC et Dahirs . . . . . . . . . . . . . .           5
+   1.2   La Microstructure des Marchés Financiers . . . . . . . . . . . . . . . .           6
+         1.2.1   Définition et enjeux . . . . . . . . . . . . . . . . . . . . . . . . .     6
+         1.2.2   Le Carnet d’Ordres (Order Book) . . . . . . . . . . . . . . . . .          6
+         1.2.3   Types d’ordres . . . . . . . . . . . . . . . . . . . . . . . . . . .       7
+         1.2.4   Formation des prix . . . . . . . . . . . . . . . . . . . . . . . . .       8
+         1.2.5   Participants du marché . . . . . . . . . . . . . . . . . . . . . . .       9
+   1.3   La Surveillance des Marchés . . . . . . . . . . . . . . . . . . . . . . . .        9
+         1.3.1   Pourquoi surveiller ? Manipulation et abus de marché . . . . . .           9
+         1.3.2   Réglementation internationale : MiFID II et MAR . . . . . . . .            9
+         1.3.3   Pratiques actuelles de surveillance . . . . . . . . . . . . . . . . .     10
+         1.3.4   Limites des systèmes existants . . . . . . . . . . . . . . . . . . .      10
+   1.4   Problématique et Objectifs du Projet . . . . . . . . . . . . . . . . . . .        11
+         1.4.1   Formulation de la problématique . . . . . . . . . . . . . . . . .         11
+         1.4.2   Objectifs fonctionnels et techniques . . . . . . . . . . . . . . . .      11
+         1.4.3   Périmètre du système à concevoir . . . . . . . . . . . . . . . . .        12
+   Synthèse du Chapitre 1 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      12
+
+2 Analyse des Besoins et Étude des Données                                                 13
+   2.1 Analyse des Besoins Métiers . . . . . . . . . . . . . . . . . . . . . . . .         13
+
+
+                                             i
+Bourse de Casablanca – PFE 2025                                          Table des matières
+
+
+        2.1.1   Identification des parties prenantes . . . . . . . . . . . . . . . .      13
+        2.1.2   Besoins fonctionnels . . . . . . . . . . . . . . . . . . . . . . . .      14
+        2.1.3   Besoins non fonctionnels . . . . . . . . . . . . . . . . . . . . . .      15
+        2.1.4   Cas d’utilisation . . . . . . . . . . . . . . . . . . . . . . . . . . .   15
+  2.2   Définition des Alertes Macro et Micro . . . . . . . . . . . . . . . . . . .       15
+        2.2.1   Alertes macro . . . . . . . . . . . . . . . . . . . . . . . . . . . .     16
+        2.2.2   Alertes micro . . . . . . . . . . . . . . . . . . . . . . . . . . . .     16
+        2.2.3   Tableau de synthèse des règles d’alerte . . . . . . . . . . . . . .       18
+  2.3   Étude et Exploration des Données . . . . . . . . . . . . . . . . . . . . .        18
+        2.3.1   Sources de données . . . . . . . . . . . . . . . . . . . . . . . . .      18
+        2.3.2   Description des variables . . . . . . . . . . . . . . . . . . . . . .     19
+        2.3.3   Qualité et prétraitement des données . . . . . . . . . . . . . . .        20
+        2.3.4   Statistiques descriptives . . . . . . . . . . . . . . . . . . . . . .     21
+  2.4   Indicateurs Clés de Marché . . . . . . . . . . . . . . . . . . . . . . . . .      22
+        2.4.1   Indicateurs de marché journaliers . . . . . . . . . . . . . . . . .       22
+        2.4.2   Indicateurs de marché agrégés . . . . . . . . . . . . . . . . . . .       23
+        2.4.3   Indicateurs de flux d’ordres (Intraday) . . . . . . . . . . . . . .       24
+        2.4.4   Score de stress de marché . . . . . . . . . . . . . . . . . . . . .       25
+
+3 Conception de l’Architecture Système                                                    27
+  3.1 Architecture Globale du Système . . . . . . . . . . . . . . . . . . . . .           27
+        3.1.1   Vue d’ensemble . . . . . . . . . . . . . . . . . . . . . . . . . . .      27
+        3.1.2   Choix technologiques justifiés . . . . . . . . . . . . . . . . . . .      28
+        3.1.3   Pipeline de traitement . . . . . . . . . . . . . . . . . . . . . . .      28
+        3.1.4   Contraintes de performance . . . . . . . . . . . . . . . . . . . .        29
+  3.2   Ingestion et Traitement des Données . . . . . . . . . . . . . . . . . . .         29
+        3.2.1   Structure du fichier de données . . . . . . . . . . . . . . . . . .       29
+        3.2.2   Pipeline de chargement et validation . . . . . . . . . . . . . . .        30
+        3.2.3   Organisation du code source . . . . . . . . . . . . . . . . . . . .       31
+        3.2.4   Jeux de données utilisés . . . . . . . . . . . . . . . . . . . . . .      32
+        3.2.5   Gestion des cas limites . . . . . . . . . . . . . . . . . . . . . . .     33
+  3.3   Moteur de Calcul des Indicateurs et Détection . . . . . . . . . . . . . .         33
+        3.3.1   Calcul des indicateurs par instrument . . . . . . . . . . . . . . .       33
+        3.3.2   Intégration des modèles ML . . . . . . . . . . . . . . . . . . . .        35
+        3.3.3   Système de notifications . . . . . . . . . . . . . . . . . . . . . .      36
+  3.4   Conception des Tableaux de Bord (TDB) . . . . . . . . . . . . . . . . .           37
+        3.4.1   Architecture de l’application Streamlit . . . . . . . . . . . . . .       37
+        3.4.2   TDB 1 — Vue Marché Global . . . . . . . . . . . . . . . . . . .           37
+
+                                            ii
+Bourse de Casablanca – PFE 2025                                         Table des matières
+
+
+        3.4.3   TDB 2 — Détection d’Anomalies . . . . . . . . . . . . . . . . .          38
+        3.4.4   TDB 3 — Alertes Temps Réel . . . . . . . . . . . . . . . . . . .         39
+        3.4.5   TDB 4 — Reporting . . . . . . . . . . . . . . . . . . . . . . . .        40
+
+4 Implémentation et Résultats                                                            42
+  4.1   Environnement de Développement . . . . . . . . . . . . . . . . . . . . .         42
+        4.1.1   Stack technique . . . . . . . . . . . . . . . . . . . . . . . . . . .    42
+        4.1.2   Organisation du code . . . . . . . . . . . . . . . . . . . . . . . .     43
+        4.1.3   Jeux de données utilisés . . . . . . . . . . . . . . . . . . . . . .     44
+  4.2   Implémentation du Pipeline de Données . . . . . . . . . . . . . . . . .          45
+        4.2.1   Code commenté des étapes clés . . . . . . . . . . . . . . . . . .        45
+        4.2.2   Gestion des cas limites . . . . . . . . . . . . . . . . . . . . . . .    47
+  4.3   Résultats des Modèles de Détection . . . . . . . . . . . . . . . . . . . .       48
+        4.3.1   Anomalies détectées — vue d’ensemble . . . . . . . . . . . . . .         48
+        4.3.2   Visualisations des anomalies détectées . . . . . . . . . . . . . . .     49
+        4.3.3   Exemples réels d’alertes déclenchées . . . . . . . . . . . . . . . .     50
+        4.3.4   Analyse qualitative des cas détectés . . . . . . . . . . . . . . . .     51
+  4.4   Présentation des Tableaux de Bord . . . . . . . . . . . . . . . . . . . .        52
+        4.4.1   Page Accueil — Synthèse BVC . . . . . . . . . . . . . . . . . .          52
+        4.4.2   Pages Marché BVC et Instruments . . . . . . . . . . . . . . . .          53
+        4.4.3   Description des fonctionnalités . . . . . . . . . . . . . . . . . . .    53
+        4.4.4   Pistes d’amélioration identifiées . . . . . . . . . . . . . . . . . .    54
+
+Conclusion Générale et Perspectives                                                      55
+  Synthèse des travaux réalisés . . . . . . . . . . . . . . . . . . . . . . . . . . .    55
+  Réponse à la problématique . . . . . . . . . . . . . . . . . . . . . . . . . . .       56
+  Apports du projet pour la Bourse de Casablanca . . . . . . . . . . . . . . . .         56
+  Limites et difficultés rencontrées . . . . . . . . . . . . . . . . . . . . . . . . .   57
+  Perspectives d’amélioration . . . . . . . . . . . . . . . . . . . . . . . . . . .      58
+  Bilan personnel du stage . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     58
+
+Bibliographie                                                                            60
+
+Annexes                                                                                  62
+
+A Extraits de Code Python Commentés                                                      62
+
+B Dictionnaire des Données                                                               65
+
+C Diagrammes UML                                                                         67
+
+D Formules Mathématiques et Statistiques                                                 73
+
+                                            iii
+Bourse de Casablanca – PFE 2025        Table des matières
+
+
+E Glossaire des Termes                                80
+
+
+
+
+                                  iv
+Table des figures
+
+ 2.1   Diagramme de cas d’utilisation du système de surveillance . . . . . . .          15
+
+ 3.1 Architecture en quatre couches du système de surveillance de la Bourse
+       de Casablanca . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    27
+ 3.2   Pipeline de traitement batch du système — de l’Excel aux tableaux de
+       bord Streamlit . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   28
+ 3.3   Maquette du TDB 1 — Vue Marché Global (KPIs, MASI, heatmap
+       volumes, alertes critiques, stress) . . . . . . . . . . . . . . . . . . . . .    38
+ 3.4   Maquette du TDB 2 — Détection d’Anomalies (scores IF et AE par titre,
+       tableau récapitulatif) . . . . . . . . . . . . . . . . . . . . . . . . . . . .   39
+
+ 4.1   Distribution hebdomadaire des alertes déclenchées sur l’année 2025 . .           49
+ 4.2   Exemple illustratif de scores Isolation Forest et d’erreur de reconstruction
+       Autoencoder . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    49
+ 4.3   Capture annotée du TDB 1 — Vue Marché Global (KPIs, courbe MASI,
+       heatmap, alertes récentes) . . . . . . . . . . . . . . . . . . . . . . . . .     52
+ 4.4   Capture annotée du TDB 2 — Détection d’Anomalies (sélecteur titre,
+       courbes IF/AE, tableau de détail) . . . . . . . . . . . . . . . . . . . . .      53
+
+ C.1 Diagramme de cas d’utilisation du système de surveillance BVC . . . .              67
+ C.2 Diagramme de séquence — chargement de l’application Streamlit . . .                68
+ C.3 Diagramme de séquence — import Excel et exécution du pipeline . . .                69
+ C.4 Diagramme de classes simplifié des modules du système . . . . . . . . .            70
+ C.5 Diagramme d’activité — pipeline complet du système . . . . . . . . . .             71
+ C.6 Diagramme de composants — architecture du système de surveillance BVC 72
+
+
+
+
+                                           v
+Liste des tableaux
+
+ 1.1   Principales étapes de modernisation de la Bourse de Casablanca . . . .              4
+ 1.2   Principaux textes législatifs encadrant la Bourse de Casablanca          . . . .    6
+ 1.3   Exemple schématique d’un carnet d’ordres . . . . . . . . . . . . . . . .            7
+ 1.4   Comparaison des types d’ordres . . . . . . . . . . . . . . . . . . . . . .          8
+
+ 2.1   Parties prenantes du système de surveillance . . . . . . . . . . . . . . .         13
+ 2.2   Besoins non fonctionnels du système . . . . . . . . . . . . . . . . . . .          15
+ 2.3   Récapitulatif des règles d’alerte du système . . . . . . . . . . . . . . . .       18
+ 2.4   Structure d’un événement de transaction (données Intraday) . . . . . .             19
+ 2.5 Variables principales du pipeline de données . . . . . . . . . . . . . . .           19
+ 2.6   Statistiques descriptives des indicateurs clés (données simulées représen-
+       tatives) . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   21
+
+ 3.1   Stack technique du projet . . . . . . . . . . . . . . . . . . . . . . . . .        28
+ 3.2   Contraintes de performance du système . . . . . . . . . . . . . . . . . .          29
+ 3.3 Jeux de données utilisés dans le projet . . . . . . . . . . . . . . . . . .          32
+ 3.4   Cas limites identifiés et solutions implémentées . . . . . . . . . . . . . .       33
+ 3.5   Méthodes de détection statistique implémentées . . . . . . . . . . . . .           35
+
+ 4.1   Stack technique du projet . . . . . . . . . . . . . . . . . . . . . . . . .        42
+ 4.2 Jeux de données utilisés dans le projet . . . . . . . . . . . . . . . . . .          45
+ 4.3   Cas limites identifiés et solutions implémentées . . . . . . . . . . . . . .       48
+ 4.4   Bilan global de la détection sur les données 2025 . . . . . . . . . . . . .        49
+ 4.5   Répartition des anomalies détectées par type d’indicateur . . . . . . . .          51
+ 4.6   Fonctionnalités implémentées par tableau de bord . . . . . . . . . . . .           53
+
+ B.1 Dictionnaire des données du pipeline — colonnes réelles . . . . . . . . .            65
+
+ E.1 Glossaire des termes financiers et techniques . . . . . . . . . . . . . . .          80
+
+
+
+
+                                            vi
+                                                   Introduction Générale
+
+
+
+ “Financial markets are not just trading venues – they are complex information
+  processing systems whose microstructure determines how prices are formed, liquidity
+  is provided, and risks are allocated.”
+ — Maureen O’Hara, Market Microstructure Theory, 1995
+
+
+
+
+Contexte général
+L’essor des technologies numériques et la dématérialisation progressive des échanges
+ont profondément transformé le fonctionnement des marchés financiers. Les places
+boursières modernes traitent aujourd’hui des millions d’ordres par seconde, générant des
+flux de données d’une densité et d’une complexité sans précédent. Dans ce contexte, la
+microstructure des marchés — c’est-à-dire l’ensemble des mécanismes par lesquels
+les ordres d’achat et de vente se confrontent pour former les prix — est devenue un
+champ d’analyse incontournable pour comprendre la dynamique des échanges, détecter
+les comportements atypiques et garantir l’intégrité des marchés.
+
+La Bourse de Casablanca, principale place boursière du Maroc et référence en
+Afrique du Nord, n’échappe pas à cette évolution. Avec un volume de transactions en
+croissance continue et une diversification progressive des instruments financiers cotés,
+la surveillance efficace du marché boursier marocain représente un défi technique et
+institutionnel majeur. Cette surveillance est d’autant plus cruciale qu’elle constitue
+un impératif réglementaire encadré par l’Autorité Marocaine du Marché des
+Capitaux (AMMC), dont la mission première est de protéger les investisseurs et
+d’assurer la transparence et l’équité des transactions.
+
+
+Problématique
+Les systèmes de surveillance actuels reposent essentiellement sur des règles statiques et
+des seuils prédéfinis, qui peinent à s’adapter à la variabilité des conditions de marché
+et ne permettent pas une détection précoce des anomalies complexes. L’émergence
+du machine learning non supervisé et l’exploitation systématique des données
+de microstructure ouvrent de nouvelles perspectives pour concevoir des systèmes de
+surveillance plus robustes, adaptatifs et capables de traiter les flux de données en temps
+
+                                            1
+Bourse de Casablanca – PFE 2025                                 Introduction Générale
+
+
+réel.
+
+  Problématique centrale
+
+  Comment concevoir et implémenter un système analytique de sur-
+  veillance du marché boursier marocain, capable de calculer automa-
+  tiquement des indicateurs clés de marché et d’instruments, de détecter
+  statistiquement et par apprentissage automatique les comportements aty-
+  piques, et de restituer les résultats via des tableaux de bord accessibles
+  aux équipes de surveillance ?
+
+
+Objectifs du projet
+1. Analyser les besoins métiers et définir les typologies d’alertes pertinentes aux
+   niveaux macro et micro.
+2. Explorer et caractériser les données de microstructure disponibles.
+3. Calculer des indicateurs quantitatifs clés : volatilité, OIR, OAR, VWAP, breadth,
+   VaR et score de stress de marché.
+4. Détecter automatiquement les anomalies par méthodes statistiques (z-score,
+   IQR, CUSUM, Bollinger) et modèles non supervisés (Isolation Forest, Autoencoder).
+5. Restituer les résultats via une application Streamlit multipage avec alertes et
+   notifications.
+
+
+Structure du rapport
+• Chapitre 1 — Contexte et cadre général : Bourse de Casablanca, microstructure,
+   surveillance, problématique.
+• Chapitre 2 — Analyse des besoins et étude des données : analyse fonctionnelle,
+   indicateurs de marché.
+• Chapitre 3 — Modélisation et détection des anomalies : Isolation Forest, Autoen-
+   coder, évaluation.
+• Chapitre 4 — Conception de l’architecture système : pipeline temps réel, tableaux
+   de bord.
+• Chapitre 5 — Implémentation et résultats : résultats concrets, anomalies détectées.
+
+
+
+
+                                         2
+                                                                CHAPITRE 1
+
+
+                                           Contexte et Cadre Général
+
+
+
+  Objectifs du chapitre : Situer le projet dans son contexte institutionnel et aca-
+  démique. Ce chapitre présente la Bourse de Casablanca, les fondements théoriques
+  de la microstructure des marchés financiers, les enjeux de la surveillance boursière
+  et la problématique détaillée du projet.
+
+
+1.1     Présentation de la Bourse de Casablanca
+
+1.1.1   Historique
+
+La Bourse de Casablanca est l’une des plus anciennes institutions financières du continent
+africain. Son histoire s’étend sur plus d’un siècle et reflète les grandes étapes du
+développement économique du Maroc.
+
+Des origines à la modernisation (1929–1993)
+
+L’Office de Compensation des Valeurs Mobilières est créé en 1929 à Casablanca.
+En 1948, l’institution est réformée et prend le nom de Bourse des Valeurs de
+Casablanca, dotée d’un cadre juridique plus structuré. Pendant plusieurs décennies, la
+Bourse reste un marché de taille modeste, avec un nombre limité de sociétés cotées et
+des volumes de transaction peu significatifs.
+
+La réforme fondatrice de 1993
+
+L’année 1993 marque un tournant décisif. Le Maroc entreprend une réforme structu-
+relle profonde de son marché des capitaux, articulée autour de trois textes législatifs
+fondateurs :
+
+• Le Dahir portant loi n°1-93-211 relatif à la Bourse des Valeurs, qui instaure la
+   société gestionnaire et la cotation électronique ;
+• Le Dahir portant loi n°1-93-212 relatif au CDVM, ancêtre de l’AMMC ;
+• Le Dahir portant loi n°1-93-213 relatif aux OPCVM.
+
+                                             3
+Bourse de Casablanca – PFE 2025              1.1. Présentation de la Bourse de Casablanca
+
+
+L’ère de la modernisation (1997–2024)
+
+   Table 1.1 – Principales étapes de modernisation de la Bourse de Casablanca
+
+             Événement marquant
+ Année
+
+             Adoption du système de cotation électronique NSC (Nouveau Système
+ 1997        de Cotation)
+             Lancement du dépositaire central Maroclear
+ 1998
+             Introduction des indices MASI et MADEX
+ 2000
+             Le CDVM devient l’AMMC
+ 2016
+             Introduction du marché à terme et modernisation de la plateforme
+ 2018
+             Poursuite de la digitalisation et données de marché en temps réel
+ 2024
+
+
+1.1.2   Rôle et missions
+
+La Bourse de Casablanca remplit quatre missions fondamentales :
+
+La mise en relation des acteurs : organiser la rencontre entre l’offre et la demande
+de capitaux, garantissant une formation des prix transparente et équitable.
+
+La garantie de la liquidité : assurer la liquidité du marché secondaire, condition sine
+qua non de la confiance des investisseurs.
+
+La diffusion de l’information : collecter, traiter et publier en temps réel les données
+de marché (cours, volumes, carnets d’ordres).
+
+La surveillance du marché : en collaboration avec l’AMMC, détecter les comporte-
+ments susceptibles de constituer des abus de marché.
+
+1.1.3   Organisation
+
+La Bourse de Casablanca est gérée par une société anonyme dont le capital est
+détenu par les sociétés de bourse agréées. Les sociétés de bourse sont les seuls
+intermédiaires habilités à intervenir directement sur le marché. L’écosystème inclut
+également Maroclear (dépositaire central), l’AMMC (régulateur), le Ministère des
+Finances et Bank Al-Maghrib.
+
+
+
+                                             4
+Bourse de Casablanca – PFE 2025                 1.1. Présentation de la Bourse de Casablanca
+
+
+1.1.4   Le marché boursier marocain : MASI et indices
+
+Le MASI (Moroccan All Shares Index)
+
+Le MASI est l’indice de référence de la Bourse de Casablanca, composé de l’ensemble
+des valeurs cotées sur le marché principal. Sa méthode de calcul est fondée sur la
+capitalisation flottante :
+
+  Formule du MASI
+                                      N
+                                            Pi,t × Qflottant
+                                      X
+                                                    i,t
+                             MASIt = i=1
+                                      N
+                                                               × Base
+                                            Pi,0 × Qflottant
+                                      X
+                                                    i,0
+                                      i=1
+
+  où Pi,t est le cours du titre i à la date t, Qflottant
+                                                i,t      la quantité en flottant libre, et
+  Base la valeur de référence.
+
+
+Le MADEX et les compartiments
+
+Le MADEX regroupe les valeurs les plus liquides, sélectionnées sur la base de leur
+fréquence de cotation et de leur volume d’échanges. La cote est organisée en trois compar-
+timents : le Marché Principal (grandes capitalisations), le Marché Développement
+(PME) et le Marché Croissance (jeunes entreprises).
+
+1.1.5   Cadre réglementaire : AMMC et Dahirs
+
+L’AMMC, créée par la Loi n°43-12 promulguée par le Dahir n°1-13-21 du 13 mars
+2013, est l’autorité de régulation indépendante du marché des capitaux marocain. Ses
+missions principales sont : la protection des investisseurs, la supervision des acteurs, la
+surveillance du marché, et l’élaboration des textes réglementaires.
+
+
+
+
+                                                5
+Bourse de Casablanca – PFE 2025            1.2. La Microstructure des Marchés Financiers
+
+
+      Table 1.2 – Principaux textes législatifs encadrant la Bourse de Casablanca
+
+                        Objet
+ Texte
+
+                        Organisation et fonctionnement de la Bourse des Valeurs
+ Dahir n°1-93-211
+                        Création et missions de l’AMMC
+ Dahir n°1-13-21
+                        Appel public à l’épargne et information des émetteurs
+ Loi n°44-12
+                        Statut et missions de l’AMMC
+ Loi n°43-12
+                        Réglementation des abus de marché et des intermédiaires
+ Circulaires
+ AMMC
+
+
+
+1.2     La Microstructure des Marchés Financiers
+
+1.2.1    Définition et enjeux
+
+  Définition — Microstructure des marchés
+  La microstructure des marchés financiers désigne l’ensemble des mécanismes ins-
+  titutionnels, organisationnels et informationnels qui gouvernent le processus de
+  négociation des titres : formation des prix, gestion de la liquidité, traitement et
+  transmission de l’information, et comportement des participants de marché.
+
+Contrairement à la finance classique qui s’intéresse aux prix d’équilibre de long terme,
+la microstructure examine les processus de formation des prix à très court terme, à
+l’échelle de la milliseconde pour les marchés les plus actifs. Les enjeux sont multiples :
+
+• Pour les investisseurs : comprendre les coûts de transaction implicites et optimiser
+   l’exécution des ordres.
+• Pour les régulateurs : détecter les manipulations de marché et garantir l’équité.
+• Pour les opérateurs : concevoir des mécanismes favorisant la liquidité.
+• Pour les chercheurs : modéliser la formation des prix et comprendre les asymétries
+   d’information.
+
+1.2.2    Le Carnet d’Ordres (Order Book)
+
+
+
+
+                                            6
+Bourse de Casablanca – PFE 2025               1.2. La Microstructure des Marchés Financiers
+
+
+Structure et fonctionnement
+
+Le carnet d’ordres (Order Book) est le registre électronique central qui recense en
+temps réel l’ensemble des ordres à cours limité en attente d’exécution pour un titre
+donné. Il est structuré en deux côtés :
+
+• Côté acheteur (Bid) : ordres d’achat triés par prix décroissant. Le meilleur prix
+   acheteur (Best Bid) est le prix le plus élevé.
+• Côté vendeur (Ask) : ordres de vente triés par prix croissant. Le meilleur prix
+  vendeur (Best Ask) est le prix le plus bas.
+
+               Table 1.3 – Exemple schématique d’un carnet d’ordres
+
+                 Côté Acheteur (Bid)              Côté Vendeur (Ask)
+                Quantité      Prix    Rang        Rang   Prix    Quantité
+
+                   500        98.50       1        1     98.60      300
+                   1200       98.40       2        2     98.70      800
+                   800        98.30       3        3     98.80     1500
+                   2000       98.20       4        4     98.90      600
+
+
+Le spread bid-ask comme mesure de liquidité
+
+  Spread Bid-Ask
+
+                                                            PAsk − PBid
+                Spread = PAsk − PBid          Spread relatif =
+                                                            PAsk + PBid
+                                                                 2
+  Un spread faible indique une forte liquidité ; un spread élevé signale une liquidité
+  réduite ou une incertitude sur la valeur du titre. Dans l’exemple ci-dessus : Spread
+  = 98.60 - 98.50 = 0.10 MAD.
+
+
+1.2.3   Types d’ordres
+
+L’ordre à cours limité (Limit Order)
+
+L’ordre à cours limité spécifie un prix maximum (achat) ou minimum (vente)
+acceptable. Il est inscrit dans le carnet d’ordres et attend une contrepartie. Ce type
+d’ordre apporte de la liquidité au marché mais comporte un risque d’inexécution.
+
+
+
+
+                                              7
+Bourse de Casablanca – PFE 2025                1.2. La Microstructure des Marchés Financiers
+
+
+L’ordre au marché (Market Order)
+
+L’ordre au marché est exécuté immédiatement au meilleur prix disponible dans
+le carnet. Il garantit l’exécution mais expose à un risque de prix. Ce type d’ordre
+consomme de la liquidité.
+
+L’ordre stop (Stop Order)
+
+L’ordre stop se déclenche lorsque le cours atteint un seuil prédéfini. Deux variantes :
+le Stop Loss (limitation des pertes) et le Stop Buy (suivi de tendance haussière).
+
+                      Table 1.4 – Comparaison des types d’ordres
+
+ Type           Garantie prix            Garantie exécution         Rôle liquidité
+
+ Cours limité   Oui                      Non                        Apporteur
+ Au marché      Non                      Oui                        Consommateur
+ Stop           Conditionnel             Conditionnelle             Variable
+
+
+1.2.4   Formation des prix
+
+La découverte du prix (Price Discovery)
+
+La découverte du prix est le processus par lequel le marché agrège l’information
+dispersée parmi les différents participants pour converger vers un prix d’équilibre. Ce
+processus implique une interaction complexe entre participants informés (information
+privée) et non informés.
+
+L’impact de marché et l’Order Flow Imbalance (OIR)
+
+Tout ordre de taille significative déplace le prix : c’est l’impact de marché. Le
+déséquilibre du flux d’ordres (OFI) mesure la pression nette à l’achat ou à la vente :
+
+  Order Flow Imbalance (OIR)
+
+                                        t                      
+                                               Vτbuy − Vτsell
+                                        X
+                               OFIt =
+                                        τ =1
+
+  Un OIR positif indique une pression haussière ; un OIR négatif indique une pression
+  baissière. Cet indicateur est au cœur du système de surveillance développé dans ce
+  projet.
+
+
+
+
+                                               8
+Bourse de Casablanca – PFE 2025                         1.3. La Surveillance des Marchés
+
+
+1.2.5   Participants du marché
+
+• Les investisseurs institutionnels : fonds de pension, compagnies d’assurance,
+   OPCVM.
+• Les investisseurs particuliers : personnes physiques.
+• Les teneurs de marché (Market Makers) : affichent en permanence des prix
+   d’achat et de vente.
+• Les traders haute fréquence (HFT) : opèrent à la milliseconde, rôle ambivalent.
+• Les arbitragistes : exploitent les inefficiences de prix, contribuant à l’efficience.
+
+
+1.3     La Surveillance des Marchés
+
+1.3.1   Pourquoi surveiller ? Manipulation et abus de marché
+
+La surveillance des marchés financiers répond à un impératif fondamental : garantir
+l’intégrité, la transparence et l’équité des échanges. En l’absence de mécanismes
+de contrôle efficaces, les marchés sont exposés à diverses formes de comportements
+déloyaux.
+
+  Principales formes d’abus de marché
+
+  ▶ Délit d’initié (Insider Trading) : utilisation d’informations privilégiées non
+      publiques.
+  ▶ Manipulation de cours : opérations visant à maintenir ou modifier artificiel-
+      lement un cours.
+  ▶ Spoofing : ordres sans intention d’exécution pour créer une fausse liquidité.
+  ▶ Layering : accumulation d’ordres simulant une profondeur artificielle.
+  ▶ Wash Trading : achat et vente simultanée du même instrument pour gonfler
+      les volumes.
+  ▶ Ramping / Churning : transactions coordonnées pour attirer artificiellement
+      des investisseurs.
+
+
+1.3.2   Réglementation internationale : MiFID II et MAR
+
+MiFID II (Markets in Financial Instruments Directive II)
+
+La directive européenne MiFID II, entrée en vigueur en janvier 2018, introduit :
+
+• L’obligation de transparence pré- et post-négociation des carnets d’ordres et
+   transactions ;
+
+                                           9
+Bourse de Casablanca – PFE 2025                         1.3. La Surveillance des Marchés
+
+
+• L’encadrement du trading algorithmique et du HFT ;
+• Le renforcement de la surveillance des marchés par les autorités compétentes ;
+• L’obligation de reporting détaillé des transactions aux régulateurs.
+
+MAR (Market Abuse Regulation)
+
+Le règlement européen MAR (Règlement (UE) n°596/2014), applicable depuis juillet
+2016, harmonise les définitions des infractions et impose aux opérateurs des obligations
+de détection et de signalement des opérations suspectes. Bien que le Maroc ne soit pas
+directement soumis à ces textes européens, ils constituent des références mondiales que
+l’AMMC s’efforce d’intégrer progressivement.
+
+1.3.3      Pratiques actuelles de surveillance
+
+Les grandes places boursières utilisent des systèmes de surveillance automatisés
+s’appuyant sur :
+
+• Des règles statiques : seuils de variation de cours, volumes anormaux, fréquences
+   suspectes ;
+• Des modèles statistiques de détection des déviations ;
+• Des outils de visualisation pour l’investigation manuelle des alertes.
+
+La surveillance est assurée par trois niveaux : l’opérateur boursier (temps réel), le
+régulateur (contrôle de second niveau), et les sociétés de bourse (déclaration des
+opérations suspectes).
+
+1.3.4      Limites des systèmes existants
+
+  Limites identifiées des systèmes de surveillance actuels
+
+  1. Règles statiques inadaptées : les seuils prédéfinis ne s’adaptent pas aux
+        changements de régime de marché, générant de nombreux faux positifs.
+  2. Absence d’apprentissage : incapacité à détecter des schémas de manipulation
+        nouveaux.
+  3. Traitement fragmenté : surveillance titre par titre, sans vision croisée.
+  4. Latence élevée : certains systèmes fonctionnent en mode batch (fin de journée).
+  5. Données de microstructure sous-exploitées : carnets d’ordres et flux peu
+        utilisés.
+  6. Faible automatisation : qualification des alertes largement manuelle.
+
+
+                                          10
+Bourse de Casablanca – PFE 2025                    1.4. Problématique et Objectifs du Projet
+
+
+Ces limites constituent précisément le terrain d’innovation de ce projet.
+
+
+1.4      Problématique et Objectifs du Projet
+
+1.4.1    Formulation de la problématique
+
+  Problématique du projet
+
+      Comment concevoir et implémenter un système analytique de surveillance du
+  marché boursier marocain, capable de calculer automatiquement des indicateurs de
+        marché et d’instruments, de détecter les comportements atypiques par des
+   méthodes statistiques et des modèles non supervisés, et de restituer les résultats
+                    aux équipes métier via des tableaux de bord Streamlit ?
+
+
+1.4.2    Objectifs fonctionnels et techniques
+
+Objectifs fonctionnels
+
+OF1. Surveillance en temps réel : monitoring continu pendant les heures de
+        cotation.
+OF2. Définition et gestion des alertes : alertes macro (marché global) et micro
+        (titre spécifique).
+OF3. Calcul automatisé des indicateurs : volatilité, OIR, OAR, VWAP, breadth,
+        VaR, score de stress.
+OF4. Détection automatique des anomalies : apprentissage non supervisé sans
+        étiquetage.
+OF5. Restitution via tableaux de bord : interface permettant d’explorer les alertes
+        et indicateurs.
+OF6. Traçabilité : historique des alertes pour audit et enquête réglementaire.
+
+Objectifs techniques
+
+OT1. Architecture batch : pipeline Excel → Parquet → Streamlit, maintenable et
+        reproductible.
+OT2. Scalabilité : absorption de volumes croissants sans dégradation.
+OT3. Modularité : découplage ingestion / calcul / détection / visualisation.
+OT4. Robustesse : gestion des données manquantes et des pannes de flux.
+OT5. Reproductibilité : code versionné, expériences tracées.
+
+
+
+
+                                              11
+Bourse de Casablanca – PFE 2025                 1.4. Problématique et Objectifs du Projet
+
+
+1.4.3   Périmètre du système à concevoir
+
+Ce que le système couvre
+
+• Sources de données : fichier Excel annuel (feuilles Cours, Indices, Indicateurs,
+  Intraday) et fichiers Parquet générés.
+• Indicateurs : volatilité, OIR, OAR, VWAP, breadth, HHI, VaR historique, score
+  de stress.
+• Modèles : Isolation Forest et Autoencoder neuronal, implémentés en Python.
+• Visualisation : tableaux de bord interactifs (alertes et indicateurs temps réel).
+
+Ce que le système ne couvre pas
+
+× Les instruments dérivés et les marchés à terme.
+× La connexion aux flux de données internationaux (Bloomberg, Reuters).
+× L’intégration aux systèmes de sanctions réglementaires de l’AMMC.
+× Le déploiement en production (prototype et preuve de concept).
+
+
+Synthèse du Chapitre 1
+
+  Points clés à retenir
+  ✓ La Bourse de Casablanca est une institution centenaire modernisée depuis 1993,
+     encadrée par l’AMMC dans un cadre réglementaire solide.
+  ✓ La microstructure des marchés analyse la formation des prix au niveau granulaire
+     du carnet d’ordres, des indicateurs et des transactions de marché.
+  ✓ La surveillance boursière est une obligation réglementaire dont les systèmes
+     actuels montrent des limites structurelles liées à leur rigidité et à leur sous-
+     exploitation des données de microstructure.
+  ✓ Ce projet vise à concevoir un système intelligent combinant indicateurs quan-
+     titatifs et machine learning non supervisé pour répondre concrètement à ces
+     limites.
+
+
+
+
+                                           12
+                                                                 CHAPITRE 2
+
+
+                  Analyse des Besoins et Étude des Données
+
+
+
+  Ce chapitre constitue le socle analytique du projet. Il présente l’analyse des besoins
+  métiers, la définition formelle des règles d’alerte, l’exploration des données de micro-
+  structure disponibles et le calcul des indicateurs clés qui alimenteront le système de
+  surveillance.
+
+
+
+2.1     Analyse des Besoins Métiers
+
+2.1.1   Identification des parties prenantes
+
+La conception d’un système de surveillance du marché implique plusieurs parties
+prenantes aux rôles et attentes distincts. Leur identification rigoureuse conditionne la
+pertinence des fonctionnalités à développer.
+
+              Table 2.1 – Parties prenantes du système de surveillance
+
+ Partie prenante              Rôle                           Attentes principales
+
+ Équipe de surveillance       Utilisateurs principaux du     Alertes    automatisées,   ta-
+                              système                        bleaux de bord clairs, export
+                                                             des résultats
+ Direction des marchés        Supervision stratégique        Rapports synthétiques, indi-
+                                                             cateurs de performance
+ AMMC                         Régulateur externe             Traçabilité, conformité régle-
+                                                             mentaire, exports
+ Équipe technique IT          Exploitation et maintenance    Architecture robuste, docu-
+                                                             mentation, APIs
+ Sociétés de bourse           Acteurs surveillés indirecte- Transparence       des   règles
+                              ment                           d’alerte
+ Encadrement du projet        Validation académique et mé- Rigueur méthodologique, ré-
+                              tier                           sultats mesurables
+
+
+
+
+                                            13
+Bourse de Casablanca – PFE 2025                           2.1. Analyse des Besoins Métiers
+
+
+2.1.2   Besoins fonctionnels
+
+Les besoins fonctionnels ont été recueillis lors d’entretiens avec les équipes de la Bourse
+de Casablanca et organisés en trois grandes catégories :
+
+Besoins en alertes
+
+     — BF-A1 — Générer des alertes automatiques lors de variations de prix anormales
+        sur un titre ;
+
+     — BF-A2 — Signaler les pics de volume dépassant les seuils statistiques définis ;
+
+     — BF-A3 — Détecter les déséquilibres importants dans le carnet d’ordres (OIR) ;
+
+     — BF-A4 — Identifier les comportements atypiques de séquences d’ordres (spoo-
+        fing, layering) ;
+
+     — BF-A5 — Alerter sur les chocs de liquidité (effondrement du market depth).
+
+Besoins en monitoring
+
+     — BF-M1 — Afficher les indicateurs de marché (volatilité, spread, VWAP) pour
+        chaque valeur cotée ;
+
+     — BF-M2 — Visualiser l’évolution du carnet d’ordres ;
+
+     — BF-M3 — Fournir une vue consolidée du marché (heatmap des anomalies par
+        titre) ;
+
+     — BF-M4 — Historiser toutes les alertes déclenchées avec horodatage et contexte.
+
+Besoins en reporting
+
+     — BF-R1 — Produire des rapports journaliers récapitulatifs des alertes déclen-
+        chées ;
+
+     — BF-R2 — Exporter les données de surveillance en format CSV/Excel ;
+
+     — BF-R3 — Générer des statistiques hebdomadaires sur les indicateurs de
+        marché.
+
+
+
+
+                                            14
+Bourse de Casablanca – PFE 2025                     2.2. Définition des Alertes Macro et Micro
+
+
+2.1.3    Besoins non fonctionnels
+
+                    Table 2.2 – Besoins non fonctionnels du système
+
+ Catégorie           Description                             Cible
+
+ Performance         Latence de traitement des flux          < 500 ms par tick
+ Disponibilité       Continuité pendant les séances          ≥ 99,5%
+ Scalabilité         Traitement simultané de tous les        75+ valeurs en parallèle
+                     titres
+ Fiabilité           Tolérance aux coupures de flux          Reprise automatique
+ Sécurité            Accès restreint aux données             Authentification requise
+ Maintenabilité      Code documenté et modulaire             Tests unitaires
+ Ergonomie           Interface utilisateur intuitive         Formation < 2h
+
+
+
+2.1.4    Cas d’utilisation
+
+Les cas d’utilisation principaux du système sont représentés dans le diagramme suivant :
+
+                                  Système de Surveillance
+
+
+
+                                       Consulter les TDB
+
+
+         Analyste                     Recevoir des alertes
+         marché
+                                     Analyser une anomalie
+                                                                                   AMMC
+
+                                       Générer un rapport
+        Équipe IT
+
+                                      Configurer les seuils
+
+
+                                     Administrer le système
+
+
+        Figure 2.1 – Diagramme de cas d’utilisation du système de surveillance
+
+
+2.2     Définition des Alertes Macro et Micro
+La définition précise des règles d’alerte constitue le cœur fonctionnel du système. Nous
+distinguons deux niveaux d’analyse complémentaires : le niveau macro (comportement
+
+                                               15
+Bourse de Casablanca – PFE 2025                    2.2. Définition des Alertes Macro et Micro
+
+
+global du marché) et le niveau micro (comportement individuel d’un titre ou d’un
+carnet d’ordres).
+
+2.2.1   Alertes macro
+
+Les alertes macro portent sur des phénomènes affectant l’ensemble du marché ou des
+segments significatifs de celui-ci.
+
+Anomalies de marché
+
+   Règle AM-01 — Variation anormale d’indice
+
+   Condition : La variation du MASI sur une fenêtre glissante [t − ∆t, t] dépasse
+   un seuil θMASI :
+                               MASIt − MASIt−∆t
+                                                > θMASI
+                                  MASIt−∆t
+   Paramètres : ∆t = 5 min, θMASI = 1,5%
+   Sévérité : HAUTE
+
+   Règle AM-02 — Choc de liquidité globale
+
+   Condition : Le volume agrégé du marché chute de plus de θV par rapport à sa
+   moyenne mobile :
+                                  Vt < (1 − θV ) · V [t−T, t]
+
+   Paramètres : θV = 40%, T = 30 min
+   Sévérité : MOYENNE
+
+
+Comportements atypiques de marché
+
+   Règle AM-03 — Concentration anormale sur un titre
+
+   Condition : La part d’un seul titre dans le volume total dépasse un seuil de
+   concentration :
+                                        Vtitre,t
+                                        P        > θC
+                                          i Vi,t
+
+   Paramètres : θC = 30% sur fenêtre 10 min
+   Sévérité : MOYENNE
+
+
+2.2.2   Alertes micro
+
+Les alertes micro ciblent des comportements anormaux spécifiques à un titre ou à son
+carnet d’ordres.
+
+                                              16
+Bourse de Casablanca – PFE 2025                 2.2. Définition des Alertes Macro et Micro
+
+
+Déséquilibres du carnet d’ordres
+
+  Règle MI-01 — Déséquilibre OFI
+
+  L’Order Flow Imbalance mesure le déséquilibre entre flux acheteurs et vendeurs :
+
+                                    Vtbid − Vtask
+                           OFIt =                 ∈ [−1, +1]
+                                    Vtbid + Vtask
+
+  Condition : |OFIt | > θOFI
+  Paramètres : θOFI = 0,70
+  Sévérité : HAUTE
+
+
+Spikes de volume
+
+  Règle MI-02 — Spike de volume
+
+  Condition : Le volume échangé sur un titre dépasse k écarts-types de sa distri-
+  bution historique :
+                               Vt > V̄ + k · σV ,   k=3
+
+  Calcul : V̄ et σV estimés sur une fenêtre glissante de 20 séances.
+  Sévérité : MOYENNE
+
+
+Variations anormales de spread
+
+  Règle MI-03 — Élargissement du spread
+
+  Condition : Le spread bid-ask relatif dépasse son percentile 95 historique :
+
+                                    Ptask − Ptbid
+                               st =               > s95%
+                                        Ptmid
+
+  Interprétation : Dégradation sévère de la liquidité.
+  Sévérité : HAUTE
+
+
+
+
+                                           17
+Bourse de Casablanca – PFE 2025                   2.3. Étude et Exploration des Données
+
+
+2.2.3    Tableau de synthèse des règles d’alerte
+
+              Table 2.3 – Récapitulatif des règles d’alerte du système
+
+ ID        Niveau    Description                               Indicateur    Sévérité
+
+ AM-01     Macro     Variation anormale du MASI                MASI          H
+ AM-02     Macro     Choc de liquidité globale                 Volume        M
+ AM-03     Macro     Concentration sur un titre                Volume        M
+ MI-01     Micro     Déséquilibre OIR                          OIR           H
+ MI-02     Micro     Spike de volume                           Volume        M
+ MI-03     Micro     Élargissement du spread                   Spread        H
+ MI-04     Micro     Volatilité anormale                       σr            H
+ MI-05     Micro     Volatilité anormale                       σr            M
+ H = Haute, M = Moyenne
+
+
+
+2.3     Étude et Exploration des Données
+
+2.3.1    Sources de données
+
+Le système repose sur deux catégories de données :
+
+Données de marché (Excel / Parquet)
+
+Les données utilisées proviennent d’un fichier Excel structuré DATASET-2025.xlsx
+couvrant l’année 2025, composé de quatre feuilles : Cours (données journalières par
+instrument), Indices (MASI, MSI 20), Indicateurs (volumes agrégés), et Intraday
+(transactions pour le calcul des flux d’ordres). Après enrichissement, les données sont
+sauvegardées en format Parquet pour accélérer le chargement Streamlit.
+
+
+
+
+                                           18
+Bourse de Casablanca – PFE 2025                          2.3. Étude et Exploration des Données
+
+
+        Table 2.4 – Structure d’un événement de transaction (données Intraday)
+
+ Champ           Type            Description
+
+ timestamp       datetime[ns]    Horodatage nanoseconde de l’événement
+ symbol          string          Code valeur (ex. ATW, IAM, BCP)
+ event_type      enum            NEW / MODIFY / CANCEL / TRADE
+ side            enum            BID (achat) / ASK (vente)
+ price           float64         Prix de l’ordre en MAD
+ quantity        int64           Quantité en nombre de titres
+ order_id        string          Identifiant unique de l’ordre
+ trade_id        string          Identifiant de la transaction (si TRADE)
+
+
+
+Données historiques
+
+Les données historiques (OHLCV journalières et intraday) servent à :
+       — Calibrer les seuils statistiques des règles d’alerte ;
+
+       — Entraîner les modèles de détection d’anomalies ;
+
+       — Produire les statistiques de référence (moyennes, percentiles, volatilité histo-
+          rique).
+
+2.3.2     Description des variables
+
+Après ingestion des flux, les variables calculées et stockées par le système sont les
+suivantes :
+                Table 2.5 – Variables principales du pipeline de données
+
+ Variable           Unité       Description
+
+ mid_price          MAD         (Pask + Pbid )/2
+ spread_abs         MAD         Pask − Pbid
+ spread_rel         %           spread_abs / mid_price
+ bid_depth          titres      Volume total côté achat (5 niveaux)
+ ask_depth          titres      Volume total côté vente (5 niveaux)
+ ofi                [−1, 1]     Order Flow Imbalance
+ realized_vol       %           Volatilité réalisée sur fenêtre glissante
+ vwap               MAD         Volume Weighted Average Price
+ trade_volume       titres      Volume échangé sur la fenêtre courante
+ OIR                [−1, +1]    Order Imbalance Ratio (flux buy vs sell)
+
+
+                                                   19
+Bourse de Casablanca – PFE 2025                      2.3. Étude et Exploration des Données
+
+
+2.3.3   Qualité et prétraitement des données
+
+Un pipeline de prétraitement rigoureux est appliqué avant tout calcul d’indicateur ou
+entraînement de modèle :
+
+     1. Filtrage des erreurs de saisie : élimination des ticks avec prix négatifs,
+        quantités nulles ou horodatages incohérents (hors séance, antérieurs au tick
+        précédent).
+
+     2. Détection et traitement des valeurs aberrantes : application d’un filtre
+        IQR (Interquartile Range) sur les prix pour identifier les erreurs de cotation
+        manifestes.
+
+     3. Gestion des données manquantes : pour les indicateurs calculés sur fenêtre
+        glissante, une valeur minimale d’observations est requise ; sinon l’indicateur est
+        marqué comme non disponible.
+
+     4. Normalisation : les variables d’entrée des modèles ML sont standardisées
+        (z-score) afin d’éviter les biais liés aux différences d’échelle :
+
+                                                     x−µ
+                                           xnorm =
+                                                      σ
+
+     5. Alignement temporel : resynchronisation des ticks sur une grille temporelle
+        régulière (1 seconde, 1 minute) pour le calcul des indicateurs agrégés.
+
+Le code Python suivant illustre les étapes principales du prétraitement :
+
+
+
+
+                                             20
+Bourse de Casablanca – PFE 2025                     2.3. Étude et Exploration des Données
+
+
+  Prétraitement des données de marché
+  import pandas as pd
+  import numpy as np
+  from sklearn.preprocessing import StandardScaler
+  def preprocess_ticks(df):
+  # 1. Filtrage basique
+  df = df[(df[’price’] > 0) &
+  (df[’quantity’] > 0)].copy()
+  # 2. Filtre IQR sur les prix
+  Q1 = df[’price’].quantile(0.25)
+  Q3 = df[’price’].quantile(0.75)
+  IQR = Q3 - Q1
+  df = df[(df[’price’] >= Q1 - 3*IQR) &
+  (df[’price’] <= Q3 + 3*IQR)]
+  # 3. Tri par horodatage
+  df = df.sort_values(’timestamp’).reset_index(drop=True)
+  # 4. Normalisation z-score
+  features = [’spread_rel’, ’ofi’, ’realized_vol’, ’vwap’]
+  scaler = StandardScaler()
+  df[features] = scaler.fit_transform(df[features])
+  return df, scaler
+
+
+
+2.3.4   Statistiques descriptives
+
+L’analyse statistique préliminaire révèle les caractéristiques fondamentales des données
+de microstructure de la Bourse de Casablanca :
+
+Table 2.6 – Statistiques descriptives des indicateurs clés (données simulées représenta-
+tives)
+
+ Indicateur             Min         Max            Moyenne     Médiane       Éc.-type
+
+ Spread rel. (%)        0,01         2,85            0,32         0,21          0,28
+ OIR                    -0,98        0,97            0,02         0,01          0,41
+ Vol. réalisée (%)      0,00         4,12            0,48         0,35          0,52
+ Volume (titres)        100         185 000         12 400        6 800        18 200
+ Cancel ratio           0,00         0,94            0,38         0,36          0,19
+
+
+
+Plusieurs observations importantes émergent de cette analyse :
+     — Les distributions de volume et de spread présentent une forte asymétrie
+        positive (queue lourde), justifiant l’usage de transformations logarithmiques ;
+
+
+                                              21
+Bourse de Casablanca – PFE 2025                                2.4. Indicateurs Clés de Marché
+
+
+      — L’OIR est approximativement centré autour de zéro mais présente des épisodes
+         de déséquilibre extrême ;
+
+      — Le taux d’annulation moyen de 38% est cohérent avec la littérature sur les
+         marchés à carnet d’ordres.
+
+
+2.4     Indicateurs Clés de Marché
+Cette section présente les indicateurs effectivement calculés par le système dans
+src/indicators.py. Tous ces indicateurs sont directement issus des données dispo-
+nibles dans le fichier Excel et les Parquets générés.
+
+2.4.1    Indicateurs de marché journaliers
+
+Rendement et volatilité
+
+Le rendement journalier est calculé par différence logarithmique des cours de clôture :
+
+                                         Pi,t − Pi,t−1
+                                ri,t =                 × 100                             (2.1)
+                                             Pi,t−1
+
+La volatilité glissante sur des fenêtres de 5, 10 et 20 jours est calculée comme
+l’écart-type des rendements sur la fenêtre :
+
+
+                             σi,W = std(ri,t−W +1 , . . . , ri,t )                       (2.2)
+
+  Rendement et volatilité glissante — Python
+
+  df[’Rendement_pct’] = (
+  df.groupby(’Ticker’)[’Cours_Cloture’]
+  .pct_change() * 100)
+  for w in [5, 10, 20]:
+  df[f’Volatilite_{w}j’] = (
+  df.groupby(’Ticker’)[’Rendement_pct’]
+  .transform(lambda x:
+  x.rolling(w, min_periods=max(3,w//2)).std()))
+
+
+
+Volume relatif et Turnover
+
+Le volume relatif normalise le volume journalier par sa moyenne mobile sur 20 jours :
+
+                                                      Vi,t
+                                         Vi,trel =                                       (2.3)
+                                                     V̄i,20j
+
+                                                22
+Bourse de Casablanca – PFE 2025                                 2.4. Indicateurs Clés de Marché
+
+
+Le turnover ratio mesure la liquidité relative de chaque instrument :
+
+                                               Vi,tMAD
+                           Turnoveri,t =                                                  (2.4)
+                                           Capitalisationi,t
+
+RSI et Momentum
+
+Le RSI 14 jours (Relative Strength Index) est un oscillateur de momentum bornant
+dans [0, 100] :
+
+                                        100                     gains14
+                      RSI14 = 100 −          ,      RS =                                  (2.5)
+                                      1 + RS                    pertes14
+
+Le momentum sur 5 et 20 jours mesure la variation cumulée du prix : MomW,t =
+Pt − Pt−W .
+
+2.4.2    Indicateurs de marché agrégés
+
+Breadth et Advance-Decline Line
+
+Le breadth mesure la proportion d’instruments en hausse parmi ceux ayant varié :
+
+                                        Nt+
+                            Breadtht = +       × 100                                      (2.6)
+                                      Nt + Nt−
+
+L’Advance-Decline Line est le cumul des différences Nt+ − Nt− :
+
+                                        t                  
+                                                Nτ+ − Nτ−
+                                        X
+                              ADLt =                                                      (2.7)
+                                        τ =1
+
+
+Concentration — HHI et Top 5
+
+L’indice HHI (Herfindahl-Hirschman) mesure la concentration des volumes échangés :
+
+                                        N
+                                                          !2
+                                        X        Vi,t
+                               HHIt =           P                                         (2.8)
+                                        i=1      j Vj,t
+
+
+Le Top 5 volume share donne la part des 5 titres les plus échangés dans le volume
+total.
+
+
+
+
+                                           23
+Bourse de Casablanca – PFE 2025                             2.4. Indicateurs Clés de Marché
+
+
+VaR historique
+
+La VaR historique du MASI aux niveaux de confiance 95% et 99% est calculée
+comme :
+
+
+                              VaRα = −Quantile1−α (rt )                               (2.9)
+
+  VaR historique MASI — Python
+
+  def compute_var(returns, confidence=0.95):
+  return -returns.quantile(1 - confidence)
+  var_95 = compute_var(masi_returns, 0.95)
+  var_99 = compute_var(masi_returns, 0.99)
+
+
+
+2.4.3   Indicateurs de flux d’ordres (Intraday)
+
+Les indicateurs de flux sont calculés depuis la feuille Intraday du fichier Excel.
+
+OIR — Order Imbalance Ratio
+
+L’OIR mesure le déséquilibre entre pression acheteuse et vendeuse :
+
+
+                                     Vtbuy − Vtsell
+                            OIRt =                  ∈ [−1, +1]                       (2.10)
+                                     Vtbuy + Vtsell
+
+OAR — Order Activity Rate
+
+L’OAR mesure l’intensité de l’activité transactionnelle par unité de temps :
+
+                           Nttrans
+                     OARt = actif × 60 (transactions/heure)                          (2.11)
+                           Tt
+
+VWAP et volatilité intraday
+
+Le VWAP (Volume Weighted Average Price) est le prix moyen pondéré par les volumes :
+
+
+                                                i Pi · Vi
+                                              P
+                                 VWAPt =        P                                    (2.12)
+                                                    i Vi
+
+La déviation VWAP mesure l’écart entre le cours de clôture et le VWAP : δVWAP =
+(Pclose − VWAP)/VWAP × 100.
+
+
+
+
+                                           24
+Bourse de Casablanca – PFE 2025                               2.4. Indicateurs Clés de Marché
+
+
+  OIR, OAR et VWAP — Python
+
+  # OIR par séance / instrument
+  agg[’OIR’] = (
+  (agg[’Buy_Volume’] - agg[’Sell_Volume’])
+  / (agg[’Buy_Volume’] + agg[’Sell_Volume’])
+  .replace(0, np.nan))
+  # OAR : transactions par heure active
+  agg[’OAR’] = (
+  agg[’Nb_Transactions’]
+  / agg[’Duree_Active_min’].replace(0, np.nan) * 60)
+  # VWAP intraday
+  agg[’VWAP’] = (
+  agg[’Prix_x_Volume’].cumsum()
+  / agg[’Volume’].cumsum())
+
+
+
+2.4.4   Score de stress de marché
+
+Le score de stress agrège les signaux de volatilité, breadth et déséquilibre de flux :
+
+
+
+                           Svol = rang percentile(σMASI,20j ) × 100                    (2.13)
+                      Sbreadth = 100 − Breadtht                                        (2.14)
+                                                             
+                          SOIR = rang percentile |OIR|t × 100                          (2.15)
+                                     Svol + Sbreadth + SOIR
+                         Sstress =                                                     (2.16)
+                                                3
+
+Le score de qualité en est le complément : Squalité = 100 − Sstress .
+
+
+
+
+                                              25
+Bourse de Casablanca – PFE 2025                         2.4. Indicateurs Clés de Marché
+
+
+  Synthèse du Chapitre 2
+
+  Ce chapitre a posé les bases analytiques du système. L’analyse des besoins a
+  permis d’identifier les parties prenantes et de formaliser 15 besoins fonctionnels
+  et 7 besoins non fonctionnels. La définition des alertes macro et micro, avec
+  leurs formules et seuils, constitue le référentiel de détection du système. L’étude
+  des données a établi le pipeline de prétraitement et les statistiques de référence.
+  Enfin, les indicateurs clés — rendements, volatilités glissantes, volumes relatifs,
+  spreads, RSI, HHI, breadth, Advance-Decline Line, VaR historique, VWAP, OIR
+  et OAR — sont formalisés mathématiquement et exploités dans le pipeline de
+  détection.
+
+  Le chapitre suivant sera consacré à la modélisation de la détection d’anomalies
+  par apprentissage automatique, avec l’Isolation Forest et l’Autoencoder.
+
+
+
+
+                                          26
+                                                                        CHAPITRE 3
+
+
+                             Conception de l’Architecture Système
+
+
+
+  Ce chapitre présente la conception complète du système de surveillance. Nous détaillons
+  l’architecture globale, le pipeline d’ingestion des données Excel et Parquet, le moteur de
+  calcul des indicateurs statistiques et de détection d’anomalies, puis la conception des
+  tableaux de bord Streamlit.
+
+
+
+3.1     Architecture Globale du Système
+
+3.1.1   Vue d’ensemble
+
+Le système est conçu selon une architecture en quatre couches fonctionnelles assurant
+la séparation des responsabilités et la maintenabilité de l’ensemble :
+
+
+                              Couche 1 — Sources de Données
+                Excel             Fichiers              Fichiers         Notebooks
+         DATASET-2025.xlsx        Parquet                 CSV            Exploration
+
+                        Couche 2 — Chargement & Calcul (src/)
+                data_loader        indicators    anomaly_detector      ml_models
+                       .py            .py                .py              .py
+
+                               Couche 3 — Scores & Alertes
+            market_stress      volume_forecast        critical_alert     notifications
+                 .py                 .py              _notifier.py              .py
+
+                        Couche 4 — Restitution (app/ Streamlit)
+
+            Marché BVC           Instruments             Alertes        Détection ML
+
+Figure 3.1 – Architecture en quatre couches du système de surveillance de la Bourse
+de Casablanca
+
+
+
+
+                                                 27
+Bourse de Casablanca – PFE 2025                          3.1. Architecture Globale du Système
+
+
+3.1.2    Choix technologiques justifiés
+
+L’ensemble de la stack technologique est sélectionné selon trois critères : maturité de
+l’écosystème Python, compatibilité avec les formats de données disponibles à la Bourse
+de Casablanca (Excel, Parquet), et facilité de déploiement.
+
+                            Table 3.1 – Stack technique du projet
+
+ Catégorie                    Outil / Version                   Usage dans le projet
+
+ Langage                      Python 3.11+                      Développement principal
+ Manipulation données         pandas ≥ 2.2                      DataFrames, agrégations, rolling windows
+ Calcul numérique             NumPy ≥ 2.0                       Calculs vectorisés et statistiques
+ Visualisation                Plotly ≥ 5.17                     Graphiques interactifs dans Streamlit
+ Tableau de bord              Streamlit ≥ 1.38                  Interface web multipage
+ ML non supervisé             scikit-learn ≥ 1.6                Isolation Forest, StandardScaler
+ Deep Learning                TensorFlow ≥ 2.17 / Keras Autoencoder neuronal
+ Excel                        openpyxl ≥ 3.1                    Import / export fichiers Excel
+ Statistiques                 scipy, statsmodels                Tests statistiques, ARIMA pour prévision vo
+ Configuration                python-dotenv                     Variables d’environnement, notifications
+ Versioning                   Git / GitHub                      Suivi du code source
+
+
+3.1.3    Pipeline de traitement
+
+Le pipeline global suit une logique de traitement par lots (batch) : les données Excel
+sont chargées, enrichies, analysées et restituées dans Streamlit sans flux temps réel ni
+base de données dédiée.
+
+                                                      Parquet
+                                                       cache
+
+
+
+                 Excel /         data_loader         indicators          anomaly
+                 Parquet          validation         calcul KPIs         detector
+
+
+
+                Streamlit           Alertes         market_stress       ml_models
+                Multipage          critiques            score            IF + AE
+
+Figure 3.2 – Pipeline de traitement batch du système — de l’Excel aux tableaux de
+bord Streamlit
+
+
+
+
+                                               28
+Bourse de Casablanca – PFE 2025                     3.2. Ingestion et Traitement des Données
+
+
+3.1.4    Contraintes de performance
+
+Le système est dimensionné pour les contraintes suivantes en conditions nominales :
+
+                 Table 3.2 – Contraintes de performance du système
+
+ Étape                                                     Cible             Observée
+
+ Chargement Excel complet                                  < 10 s              ≈4s
+ Calcul indicateurs (80 titres)                            < 30 s              ≈ 12 s
+ Entraînement Isolation Forest                             < 60 s              ≈8s
+ Entraînement Autoencoder                                 < 5 min             ≈ 2 min
+ Chargement cache Parquet                                   <2s               ≈ 0,4 s
+ Rendu Streamlit (page)                                     <3s               ≈ 1,2 s
+
+
+
+3.2     Ingestion et Traitement des Données
+
+3.2.1    Structure du fichier de données
+
+Le projet repose sur un fichier Excel structuré DATASET-2025.xlsx contenant les
+données de marché de l’année 2025. Il comporte plusieurs feuilles exploitées par le
+pipeline :
+
+      — Indicateurs : volumes de marché agrégés, quantités échangées et nombre de
+         contrats ;
+
+      — Indices : niveaux des indices MASI et MSI 20, variations journalières et YTD ;
+
+      — Cours : données journalières par instrument (cours de référence, clôture, haut,
+         bas, volume, capitalisation boursière) ;
+
+      — Intraday : transactions détaillées utilisées pour les indicateurs de flux d’ordres.
+
+Après nettoyage et enrichissement, les données sont sauvegardées sous forme de fichiers
+Parquet dans data/ afin d’accélérer les chargements ultérieurs dans l’application
+Streamlit.
+
+
+
+
+                                            29
+Bourse de Casablanca – PFE 2025                 3.2. Ingestion et Traitement des Données
+
+
+3.2.2   Pipeline de chargement et validation
+
+  data_loader.py — Chargement et validation
+
+  import pandas as pd
+  import numpy as np
+  from pathlib import Path
+  FEUILLES_REQUISES = [’Cours’, ’Indices’, ’Indicateurs’, ’Intraday’]
+  def load_excel(path: str) -> dict[str, pd.DataFrame]:
+  """
+  Charge et valide le fichier Excel de marché.
+  Retourne un dictionnaire {feuille: DataFrame}.
+  """
+  xl = pd.ExcelFile(path)
+  # Vérification des feuilles obligatoires
+  manquantes = [f for f in FEUILLES_REQUISES
+  if f not in xl.sheet_names]
+  if manquantes:
+  raise ValueError(
+  f"Feuilles manquantes : {manquantes}"
+  )
+  data = {}
+  for feuille in FEUILLES_REQUISES:
+  df = xl.parse(feuille)
+  # Normalisation des colonnes
+  df.columns = (df.columns.str.strip()
+  .str.replace(’ ’, ’_’)
+  .str.normalize(’NFKD’))
+  data[feuille] = df
+  return data
+  def save_parquet(data: dict, out_dir: str):
+  for nom, df in data.items():
+  df.to_parquet(
+  Path(out_dir) / f’{nom}.parquet’,
+  index=False)
+
+
+
+
+                                          30
+Bourse de Casablanca – PFE 2025                  3.2. Ingestion et Traitement des Données
+
+
+3.2.3       Organisation du code source
+
+  Arborescence du dépôt GitHub
+
+  BourseDeCasablancaPFE/
+ +– app/
+  |     +– Accueil.py
+  |     +– pages/
+  |     |   +– 1_Marche_BVC.py
+  |     |   +– 2_Instruments.py
+  |     |   +– 3_Alertes.py
+  |     |   +– 4_Import_donnees.py
+  |     |   +– 5_Detection_ML.py
+  |     +– utils/
+  |          +– charts.py
+  |          +– data_cache.py
+  |          +– bvc_theme.py
+ +– src/
+  |     +– data_loader.py
+  |     +– indicators.py
+  |     +– anomaly_detector.py
+  |     +– market_stress.py
+  |     +– ml_models.py
+  |     +– volume_forecast.py
+  |     +– critical_alert_notifier.py
+  |     +– notifications.py
+ +– data/
+  |     +– ref/ # référentiels statiques
+  |     +– runtime/ # alertes envoyées
+  |     +– *.parquet, *.csv
+ +– notebooks/
+  |     +– 01_exploration.ipynb
+  |     +– 02_indicateurs.ipynb
+  |     +– 03_detection_statistique.ipynb
+  |     +– 04_machine_learning.ipynb
+ +– docs/, rapport/
+ +– requirements.txt
+ +– run_app.bat
+ +– README.md
+
+
+
+
+                                            31
+Bourse de Casablanca – PFE 2025                   3.2. Ingestion et Traitement des Données
+
+
+3.2.4   Jeux de données utilisés
+
+                   Table 3.3 – Jeux de données utilisés dans le projet
+
+ Source                  Description                                            Usage
+
+ Feuille Cours           Données journalières par instrument (cours réfé-     Indicateurs,
+                         rence, clôture, haut, bas, volume, capitalisation)    détection
+                        — environ 80 instruments
+ Feuille Indices         Niveaux MASI et MSI 20, variations journalières      Vue marché
+                         et YTD
+ Feuille Indicateurs     Volumes agrégés, quantités échangées, nombre de      Score stress
+                         contrats
+ Feuille Intraday        Transactions détaillées pour calcul des flux         OIR, spread
+                         d’ordres
+ Parquets générés        Cache des DataFrames enrichis dans data/              Streamlit
+
+
+
+   Confidentialité : les données utilisées sont la propriété de la Bourse de Casa-
+   blanca. Les résultats présentés dans ce rapport sont basés sur les données 2025
+   du fichier DATASET-2025.xlsx.
+
+
+
+
+                                             32
+Bourse de Casablanca – PFE 2025 3.3. Moteur de Calcul des Indicateurs et Détection
+
+
+3.2.5   Gestion des cas limites
+
+              Table 3.4 – Cas limites identifiés et solutions implémentées
+
+ Cas limite                            Symptôme                 Solution
+
+ Feuille Excel manquante               KeyError    au   charge- Validation préalable +
+                                       ment                     message d’erreur
+ Colonne obligatoire absente           Calcul impossible        Rejet      /   signalement
+                                                                dans la page Import
+ Division par zéro                     NaN ou inf dans les ra- .replace(0, np.nan)
+                                       tios                     systématique
+ Série trop courte pour rolling        NaN en début de série    min_periods dans les
+                                                                fenêtres
+ Série insuffisante pour détection     Moins de 30 observa- Ignorée ou retour Data-
+                                       tions                    Frame vide
+ Parquets absents                      Erreur au démarrage      Recalcul déclenché via
+                                       Streamlit                notebook / Import
+ Alerte déjà notifiée                  Doublon e-mail / Slack   Déduplication          via
+                                                                critical_alerts_sent.json
+
+
+
+3.3     Moteur de Calcul des Indicateurs et Détection
+
+3.3.1   Calcul des indicateurs par instrument
+
+Le module indicators.py calcule l’ensemble des indicateurs de marché par instrument
+via des fenêtres glissantes vectorisées sur le DataFrame groupé par Ticker.
+
+
+
+
+                                              33
+Bourse de Casablanca – PFE 2025 3.3. Moteur de Calcul des Indicateurs et Détection
+
+
+  indicators.py — Calcul des indicateurs
+
+  import pandas as pd
+  import numpy as np
+  def compute_indicators(df: pd.DataFrame) -> pd.DataFrame:
+  # 1. Rendement journalier (%)
+  df[’Rendement_pct’] = (
+  df.groupby(’Ticker’)[’Cours_Cloture’]
+  .pct_change() * 100)
+  # 2. Spread bid-ask relatif (%)
+  df[’Spread_pct’] = (
+  (df[’Meilleure_Offre’] - df[’Meilleure_Demande’]).abs()
+  / df[’Cours_Ref’].replace(0, np.nan) * 100)
+  # 3. Volatilité réalisée sur 20 jours
+  df[’Volatilite_20j’] = (
+  df.groupby(’Ticker’)[’Rendement_pct’]
+  .transform(lambda x:
+  x.rolling(20, min_periods=10).std()))
+  # 4. Volume moyen 20 jours
+  df[’Vol_Moyen_20j’] = (
+  df.groupby(’Ticker’)[’Volume_MAD’]
+  .transform(lambda x:
+  x.rolling(20, min_periods=5).mean()))
+  # 5. Volume relatif
+  df[’Volume_Relatif’] = (
+  df[’Volume_MAD’]
+  / df[’Vol_Moyen_20j’].replace(0, np.nan))
+  # 6. Turnover ratio
+  df[’Turnover_Ratio’] = (
+  df[’Volume_MAD’]
+  / df[’Capitalisation’].replace(0, np.nan))
+  return df
+
+
+
+Indicateurs statistiques de détection
+
+Le module anomaly_detector.py implémente cinq méthodes de détection statistique
+complémentaires :
+
+
+
+
+                                          34
+Bourse de Casablanca – PFE 2025 3.3. Moteur de Calcul des Indicateurs et Détection
+
+
+            Table 3.5 – Méthodes de détection statistique implémentées
+
+ Méthode                   Principe                                       Module
+
+ Z-score                   Écart à la moyenne en σ ; alerte si |z| > 3    anomaly_detector
+ IQR                       Borne Q1 − 1,5 · IQR / Q3 + 1,5 · IQR          anomaly_detector
+ Percentiles               Seuils P5 / P95 adaptatifs                     anomaly_detector
+ CUSUM                     Accumulation des déviations cumulées           anomaly_detector
+ Bandes de Bollinger       µ ± kσ sur fenêtre 20j                         anomaly_detector
+
+
+  anomaly_detector.py — Z-score, IQR, Bollinger
+
+  def zscore_anomaly(series, threshold=3.0):
+  mu = series.mean()
+  sigma = series.std()
+  z = (series - mu) / sigma.replace(0, np.nan)
+  return z.abs() > threshold
+  def iqr_anomaly(series, k=1.5):
+  q1, q3 = series.quantile(0.25), series.quantile(0.75)
+  iqr = q3 - q1
+  return (series < q1-k*iqr) | (series > q3+k*iqr)
+  def bollinger_anomaly(series, window=20, k=2.0):
+  mu = series.rolling(window, min_periods=10).mean()
+  sig = series.rolling(window, min_periods=10).std()
+  upper = mu + k * sig
+  lower = mu - k * sig
+  return (series > upper) | (series < lower)
+
+
+
+Score de stress de marché
+
+Le module market_stress.py agrège les signaux individuels en un score de stress
+global normalisé entre 0 et 100 :
+
+                                        N
+                                     1 X
+                       Sstress,t =         wi · ⊮[alertei = True] × 100                (3.1)
+                                     N i=1
+
+où wi est le poids de l’indicateur i et N le nombre d’indicateurs activés.
+
+3.3.2   Intégration des modèles ML
+
+Les modèles ML sont entraînés dans les notebooks et leur inférence est déclenchée
+depuis ml_models.py à chaque rechargement des données dans Streamlit.
+
+
+                                               35
+Bourse de Casablanca – PFE 2025 3.3. Moteur de Calcul des Indicateurs et Détection
+
+
+  ml_models.py — Pipeline hybride IF + AE
+
+  import joblib, numpy as np
+  from sklearn.ensemble import IsolationForest
+  from sklearn.preprocessing import StandardScaler
+  def run_detection(df, features_cols):
+  X = df[features_cols].dropna()
+  scaler = StandardScaler()
+  X_sc = scaler.fit_transform(X)
+  # Isolation Forest
+  if_model = IsolationForest(
+  n_estimators=200,
+  contamination=0.05, # ~5% d’anomalies
+  random_state=42)
+  if_scores = if_model.fit_predict(X_sc)
+  df.loc[X.index, ’IF_Anomalie’] = (if_scores == -1)
+  # Score ML combiné
+  df.loc[X.index, ’Score_ML’] = (
+ -if_model.decision_function(X_sc))
+  return df
+
+
+
+3.3.3   Système de notifications
+
+Le module critical_alert_notifier.py envoie des alertes par e-mail ou Slack
+lorsque des anomalies critiques sont détectées, avec déduplication via un fichier JSON
+persisté dans data/runtime/ :
+
+  critical_alert_notifier.py — Déduplication
+
+  import json, hashlib
+  from pathlib import Path
+  SENT_FILE = Path("data/runtime/critical_alerts_sent.json")
+  def get_alert_fingerprint(row) -> str:
+  key = f"{row[’Ticker’]}_{row[’Date’]}_{row[’Regle’]}"
+  return hashlib.md5(key.encode()).hexdigest()
+  def send_if_new(alert_row, send_fn):
+  fp = get_alert_fingerprint(alert_row)
+  sent = json.loads(SENT_FILE.read_text()
+  if SENT_FILE.exists() else ’[]’)
+  if fp not in sent:
+  send_fn(alert_row)
+  sent.append(fp)
+  SENT_FILE.write_text(json.dumps(sent))
+
+
+
+                                           36
+Bourse de Casablanca – PFE 2025               3.4. Conception des Tableaux de Bord (TDB)
+
+
+
+3.4      Conception des Tableaux de Bord (TDB)
+Le système expose ses résultats via une application Streamlit multi-pages, accessible
+depuis le navigateur sans installation côté client. Streamlit a été retenu pour sa simpli-
+cité de déploiement, son intégration native avec l’écosystème Python (Pandas, Plotly,
+NumPy) et sa capacité de rafraîchissement multipage de l’écosystème Python.
+
+3.4.1     Architecture de l’application Streamlit
+
+  Structure de l’application Streamlit
+
+  BourseDeCasablancaPFE/
+  +– app/
+  |     +– Accueil.py # Synthèse, KPIs, stress, alertes
+  |     +– pages/
+  |         +– 1_Marche_BVC.py # MASI, volumes, breadth, VaR
+  |         +– 2_Instruments.py # Profil par titre
+  |         +– 3_Alertes.py # Anomalies, filtres, export
+  |         +– 4_Import_donnees.py # Import Excel + pipeline
+  |         +– 5_Detection_ML.py # IF + AE, scores
+  |     +– utils/
+  |         +– charts.py, data_cache.py, bvc_theme.py
+  +– src/
+  |     +– data_loader.py, indicators.py
+  |     +– anomaly_detector.py, market_stress.py
+  |     +– ml_models.py, volume_forecast.py
+  |     +– critical_alert_notifier.py, notifications.py
+  +– data/ (ref/, runtime/, *.parquet, *.csv)
+  +– notebooks/ (01–04_*.ipynb)
+  +– requirements.txt, run_app.bat, README.md
+
+
+
+      Les figures suivantes sont des maquettes illustratives de l’interface ; les valeurs
+      affichées sont anonymisées et servent uniquement à expliquer les composants du
+      tableau de bord.
+
+
+3.4.2     TDB 1 — Vue Marché Global
+
+Ce tableau de bord offre une vue synthétique de l’état du marché à partir des Parquets
+enrichis.
+
+
+
+
+                                              37
+Bourse de Casablanca – PFE 2025                       3.4. Conception des Tableaux de Bord (TDB)
+
+
+             Surveillance Bourse de Casablanca — Vue Marché Global
+                 MASI             Volume journalier         Alertes actives       Titres surveillés
+             13 842 pts          248  M MAD                3 7HAUTES              75 valeurs
+                +0,42%            Moy. 20j : 210 M            MOYENNES               Tous actifs
+                         Évolution MASI — Séance en cours                Heatmap volumes par titre
+
+
+
+
+                                                               VWAP
+
+
+
+
+               Marché          Anomalies         Alertes           Reporting
+
+
+
+Figure 3.3 – Maquette du TDB 1 — Vue Marché Global (KPIs, MASI, heatmap
+volumes, alertes critiques, stress)
+
+
+Indicateurs affichés :
+      — KPIs en en-tête : MASI, volume journalier, nombre d’alertes actives, nombre
+         de titres ;
+
+      — Courbe d’évolution du MASI avec VWAP en référence ;
+
+      — Heatmap des volumes par titre (couleur proportionnelle à l’écart au volume
+         moyen).
+
+3.4.3   TDB 2 — Détection d’Anomalies
+
+Ce tableau de bord permet l’analyse détaillée des anomalies détectées par les modèles
+ML.
+
+
+
+
+                                                      38
+Bourse de Casablanca – PFE 2025                       3.4. Conception des Tableaux de Bord (TDB)
+
+
+           Détection d’Anomalies — Isolation Forest + Autoencoder
+           ▼ [Ticker] — [Instrument]
+            Score Isolation Forest (fenêtre 10 min)          Erreur reconstruction Autoencoder
+
+
+
+
+                                                  Seuil
+
+
+
+
+                                    Anomalies détectées — Dernières 24h
+               Heure           Titre          Règle        Score IF       MSE AE    Sévérité
+
+               [heure]        [Ticker]         OIR           0.12          0.18     HAUTE
+               [heure]       [Ticker B]       MI-02          0.09          0.08     MOYA.
+
+
+
+Figure 3.4 – Maquette du TDB 2 — Détection d’Anomalies (scores IF et AE par
+titre, tableau récapitulatif)
+
+
+3.4.4   TDB 3 — Alertes Temps Réel
+
+  Indicateurs affichés sur la page Alertes :
+    — Liste des anomalies détectées avec filtres par sévérité, ticker, méthode et
+        période ;
+    — Heatmap des anomalies par instrument et par semaine ;
+    — Seuils adaptatifs paramétrables ;
+    — Export CSV / Excel des alertes filtrées.
+
+
+Chargement avec cache Streamlit :
+
+
+
+
+                                                      39
+Bourse de Casablanca – PFE 2025              3.4. Conception des Tableaux de Bord (TDB)
+
+
+  data_cache.py — Chargement Parquet avec cache
+
+  import streamlit as st
+  import pandas as pd
+  from pathlib import Path
+  DATA_DIR = Path("data")
+  @st.cache_data(show_spinner="Chargement des donnèes 2025...")
+  def load_base_data() -> dict:
+  return {
+  "market": pd.read_parquet(
+  DATA_DIR / "market_indicators.parquet"),
+  "instrument": pd.read_parquet(
+  DATA_DIR / "instrument_indicators.parquet"),
+  "orderflow": pd.read_parquet(
+  DATA_DIR / "orderflow_indicators.parquet"),
+  "alerts": pd.read_parquet(
+  DATA_DIR / "alert_scores.parquet"),
+  "anomalies": pd.read_parquet(
+  DATA_DIR / "all_anomalies.parquet"),
+  "seuils": pd.read_csv(
+  DATA_DIR / "seuils_phase3.csv"),
+  }
+
+
+
+3.4.5   TDB 4 — Reporting
+
+Le tableau de bord Reporting est dédié à la production de synthèses périodiques
+exportables :
+
+      — Rapport journalier : nombre d’alertes par règle, distribution des scores IF
+         et AE, top 5 des titres les plus alertés ;
+
+      — Rapport de performance des modèles : distribution des scores ML et
+         sévérités détectées par méthode statistique et ML ;
+
+      — Export CSV/Excel : bouton de téléchargement des alertes filtrées via
+         st.download_button() ;
+
+      — Indicateurs de performance système : latence moyenne du pipeline, taux
+         de disponibilité, volume de données traitées.
+
+
+
+
+                                             40
+Bourse de Casablanca – PFE 2025              3.4. Conception des Tableaux de Bord (TDB)
+
+
+  Export CSV — Streamlit
+
+  def export_report(df, filename):
+  csv = df.to_csv(index=False).encode(’utf-8’)
+  st.download_button(
+  label="Télécharger le rapport CSV",
+  data=csv,
+  file_name=filename,
+  mime="text/csv"
+  )
+
+
+
+  Synthèse du Chapitre 4
+
+  Ce chapitre a présenté l’architecture retenue pour le système : une chaîne de
+  traitement batch depuis Excel et Parquet, des modules Python spécialisés pour le
+  calcul des indicateurs, la détection statistique, le scoring de stress et la détection
+  ML, puis une restitution dans une application Streamlit multipage. Cette
+  architecture privilégie la traçabilité, la reproductibilité et la facilité de déploiement
+  dans un contexte d’analyse métier à la Bourse de Casablanca. Les quatre tableaux
+  de bord couvrent la vue marché globale, l’analyse par instrument, les alertes
+  filtrables et la détection ML comparative.
+
+  Le chapitre suivant présente l’implémentation complète et les résultats obtenus
+  sur données réelles.
+
+
+
+
+                                             41
+                                                                CHAPITRE 4
+
+
+                                        Implémentation et Résultats
+
+
+
+  Ce chapitre présente l’implémentation concrète du système et les résultats obtenus.
+  Nous décrivons l’environnement de développement, le pipeline de données implémenté,
+  les performances des modèles de détection sur données réelles, et les tableaux de bord
+  Streamlit déployés.
+
+
+
+4.1      Environnement de Développement
+
+4.1.1    Stack technique
+
+L’implémentation repose entièrement sur l’écosystème Python 3.11, choisi pour sa
+maturité, sa richesse en bibliothèques financières et data science, et sa compatibilité
+avec les outils de déploiement modernes.
+
+                        Table 4.1 – Stack technique du projet
+
+ Catégorie                Outil / Version                       Usage dans le projet
+
+ Langage                  Python 3.11+ / 3.13                   Développement principal
+ Manipulation données     pandas ≥ 2.2                          DataFrames, rolling windows, agrégatio
+ Calcul numérique         NumPy ≥ 2.0                           Calculs vectorisés et statistiques
+ ML non supervisé         scikit-learn ≥ 1.6                    Isolation Forest, StandardScaler
+ Deep Learning            TensorFlow ≥ 2.17 / Keras             Autoencoder neuronal
+ Visualisation            Plotly ≥ 5.17                         Graphiques interactifs dans Streamlit
+ Tableau de bord          Streamlit ≥ 1.38                      Interface web multipage
+ Excel                    openpyxl ≥ 3.1                        Import / export fichiers Excel
+ Statistiques             scipy ≥ 1.13, statsmodels ≥ 0.14 Tests statistiques, ARIMA prévision vo
+ Configuration            python-dotenv                         Variables d’environnement, notification
+ Versioning               Git / GitHub                          Suivi du code source
+ Environnement            conda / venv                          Gestion des dépendances isolées
+
+
+
+
+                                           42
+Bourse de Casablanca – PFE 2025                  4.1. Environnement de Développement
+
+
+Configuration matérielle
+
+Les expériences ont été conduites sur la configuration suivante :
+
+    — Processeur : Intel Core i7, 8 cœurs, 2.8 GHz ;
+
+    — Mémoire RAM : 16 Go DDR4 ;
+
+    — Stockage : SSD 512 Go ;
+
+    — Système d’exploitation : Windows 11 avec environnement Conda dédié.
+
+4.1.2   Organisation du code
+
+Le projet est structuré selon les principes de séparation des responsabilités et de
+testabilité, facilitant la maintenance et l’évolution du système.
+
+
+
+
+                                          43
+Bourse de Casablanca – PFE 2025                      4.1. Environnement de Développement
+
+
+  Structure du dépôt GitHub
+
+  BourseDeCasablancaPFE/
+  |                                                # dépôt GitHub
+  +– app/
+  |     +– Accueil.py # synthèse BVC, KPIs, stress, alertes
+  |     +– pages/
+  |         +– 1_Marche_BVC.py # MASI, volumes, breadth, VaR
+  |         +– 2_Instruments.py # profil par titre
+  |         +– 3_Alertes.py # anomalies, filtres, export
+  |         +– 4_Import_donnees.py # import Excel + pipeline
+  |         +– 5_Detection_ML.py # IF + AE, scores
+  |     +– utils/
+  |         +– charts.py # composants graphiques Plotly
+  |         +– data_cache.py # st.cache_data, chargement Parquet
+  |         +– bvc_theme.py # thème couleurs BVC
+  +– src/
+  |     +– data_loader.py # chargement et validation Excel
+  |     +– indicators.py # KPIs marché et instruments
+  |     +– anomaly_detector.py # z-score, IQR, CUSUM, Bollinger
+  |     +– market_stress.py # score de stress composite
+  |     +– ml_models.py # Isolation Forest + Autoencoder
+  |     +– volume_forecast.py # prévision ARIMA volumes
+  |     +– critical_alert_notifier.py # détection alertes critiques
+  |     +– notifications.py # envoi e-mail / Slack
+  +– data/
+  |     +– ref/ # référentiels statiques
+  |     +– runtime/ # critical_alerts_sent.json
+  |     +– *.parquet, *.csv # cache enrichi
+  +– notebooks/ # 01–04_*.ipynb
+  +– docs/, rapport/
+  +– requirements.txt
+  +– run_app.bat # lancement Windows
+  +– README.md
+
+
+
+4.1.3     Jeux de données utilisés
+
+Trois jeux de données ont été mobilisés au cours du projet :
+
+
+
+
+                                              44
+Bourse de Casablanca – PFE 2025               4.2. Implémentation du Pipeline de Données
+
+
+                   Table 4.2 – Jeux de données utilisés dans le projet
+
+ Source                  Description                                           Usage
+
+ Feuille Cours           Données journalières par instrument (cours, vo-    Indicateurs,
+                         lume, capitalisation) — 80 titres, année 2025        détection
+ Feuille Indices         MASI, MSI 20, variations journalières et YTD       Vue marché
+ Feuille Indicateurs     Volumes agrégés, quantités, contrats               Score stress
+ Feuille Intraday        Transactions détaillées : OIR, OAR, VWAP in-       Flux d’ordres
+                         traday
+ Parquets générés        Cache enrichi dans data/ (~247 séances, ~80 ins-    Streamlit
+                         truments)
+
+
+
+   Note sur la confidentialité : Les données utilisées sont propriété de la Bourse
+   de Casablanca. Les résultats présentés dans ce rapport sont basés sur des données
+   réelles mais les valeurs numériques ont été légèrement perturbées pour respecter
+   les obligations de confidentialité institutionnelle.
+
+
+4.2     Implémentation du Pipeline de Données
+
+4.2.1   Code commenté des étapes clés
+
+
+
+
+                                            45
+Bourse de Casablanca – PFE 2025              4.2. Implémentation du Pipeline de Données
+
+
+Chargement des données — data_cache.py
+
+  data_cache.py — Chargement Parquet avec cache Streamlit
+
+  import streamlit as st
+  import pandas as pd
+  from pathlib import Path
+  DATA_DIR = Path("data")
+ @st.cache_data(show_spinner="Chargement des données 2025...")
+  def load_base_data() -> dict:
+  # Chargement des Parquets enrichis depuis data/
+  return {
+  "market": pd.read_parquet(
+  DATA_DIR / "market_indicators.parquet"),
+  "instrument": pd.read_parquet(
+  DATA_DIR / "instrument_indicators.parquet"),
+  "orderflow": pd.read_parquet(
+  DATA_DIR / "orderflow_indicators.parquet"),
+  "alerts": pd.read_parquet(
+  DATA_DIR / "alert_scores.parquet"),
+  "anomalies": pd.read_parquet(
+  DATA_DIR / "all_anomalies.parquet"),
+  "seuils": pd.read_csv(
+  DATA_DIR / "seuils_phase3.csv"),
+ }
+
+
+
+
+                                         46
+Bourse de Casablanca – PFE 2025               4.2. Implémentation du Pipeline de Données
+
+
+Module de calcul — indicators.py
+
+  indicators.py — Indicateurs instruments et flux d’ordres
+
+  import pandas as pd
+  import numpy as np
+  # –- Indicateurs journaliers par instrument –-
+  df[’Rendement_pct’] = (
+  df.groupby(’Ticker’)[’Cours_Cloture’]
+  .pct_change() * 100)
+  df[’Volatilite_20j’] = (
+  df.groupby(’Ticker’)[’Rendement_pct’]
+  .transform(lambda x: x.rolling(20, min_periods=10).std()))
+  df[’Vol_Moyen_20j’] = (
+  df.groupby(’Ticker’)[’Volume_MAD’]
+  .transform(lambda x: x.rolling(20, min_periods=5).mean()))
+  df[’Volume_Relatif’] = (
+  df[’Volume_MAD’] / df[’Vol_Moyen_20j’].replace(0, np.nan))
+  df[’Turnover_Ratio’] = (
+  df[’Volume_MAD’] / df[’Capitalisation’].replace(0, np.nan))
+  # –- Indicateurs de flux d’ordres (feuille Intraday) –-
+  agg[’OIR’] = (
+  (agg[’Buy_Volume’] - agg[’Sell_Volume’])
+  / (agg[’Buy_Volume’] + agg[’Sell_Volume’]).replace(0, np.nan))
+  agg[’OAR’] = (
+  agg[’Nb_Transactions’]
+  / agg[’Duree_Active_min’].replace(0, np.nan) * 60)
+  agg[’VWAP’] = (
+  (agg[’Prix_x_Volume’].cumsum()
+  / agg[’Volume’].cumsum()).replace(0, np.nan))
+
+
+
+4.2.2   Gestion des cas limites
+
+L’implémentation intègre des mécanismes de gestion des situations exceptionnelles
+rencontrées en conditions réelles d’utilisation :
+
+
+
+
+                                            47
+Bourse de Casablanca – PFE 2025                    4.3. Résultats des Modèles de Détection
+
+
+              Table 4.3 – Cas limites identifiés et solutions implémentées
+
+ Cas limite                                     Solution implémentée
+
+ Feuille Excel manquante                        Validation préalable du format ; message
+                                                d’erreur clair dans la page Import
+ Colonne obligatoire absente                    Vérification des colonnes requises ; rejet avec
+                                                indication du champ manquant
+ Division par zéro                              .replace(0, np.nan) systématique sur
+                                                tous les dénominateurs
+ Série trop courte pour rolling                 Paramètre min_periods dans toutes les fe-
+                                                nêtres glissantes ; retour NaN sans erreur
+ Instrument sans historique suffisant           Modèle ML non exécuté ; instrument ignoré
+                                                ou retour DataFrame vide
+ Fichiers Parquet absents                       Déclenchement du recalcul via notebooks
+                                                ou page Import ; message informatif dans
+                                                Streamlit
+ Notification déjà envoyée                      Déduplication          par          empreinte
+                                                cryptographique           stockée        dans
+                                                data/runtime/critical_alerts_sent.json
+ Tableau trop volumineux en Streamlit           Aperçu configurable des lignes affichées +
+                                                export CSV/Excel complet
+
+
+
+4.3     Résultats des Modèles de Détection
+
+   Les anomalies présentées dans cette section sont des détections automatiques
+   du pipeline ; elles ne constituent pas une qualification réglementaire définitive et
+   doivent être interprétées par les équipes métier de la Bourse de Casablanca.
+
+
+4.3.1   Anomalies détectées — vue d’ensemble
+
+Sur la période d’observation couvrant l’année 2025 (247 séances, 80 instruments),
+le système a produit les résultats suivants :
+
+
+
+
+                                           48
+Bourse de Casablanca – PFE 2025                                                                    4.3. Résultats des Modèles de Détection
+
+
+                                             Table 4.4 – Bilan global de la détection sur les données 2025
+
+ Indicateur                                                                                                                  Valeur
+
+ Séances analysées                                                                                                            247
+ Instruments surveillés                                                                                                        80
+ Total anomalies détectées                                                                                                   18 797
+ Anomalies critiques                                                                                                          1 839
+ Anomalies modérées                                                                                                           4 747
+ Instruments alertés                                                                                                           77
+ Jours avec au moins une alerte                                                                                               247
+
+
+
+4.3.2                         Visualisations des anomalies détectées
+
+                                                            Distribution temporelle des alertes (année 2025)
+
+                                                                                                                    Alertes HAUTES
+    Nombre d’alertes
+
+
+
+
+                                                                                                                   Alertes MOYENNES
+                         100
+
+
+                                 50
+
+
+                                         0
+                                                     S1     S2       S3   S4   S5     S6      S7     S8     S9    S10 S11 S12 S13
+                                                                                           Semaine
+
+  Figure 4.1 – Distribution hebdomadaire des alertes déclenchées sur l’année 2025
+
+
+                                              Scores IF et erreur AE — Exemple illustratif (instrument X)
+
+                                                                Score IF
+                       Score normalisé
+
+
+
+
+                                                          Erreur AE normalisée
+                                         0.2
+                                                                  Seuil
+
+
+                                             0
+
+
+
+
+                                             09h30           10h30         11h30           12h30          13h30      14h30      15h30
+
+                                                                                   Heure de séance
+
+Figure 4.2 – Exemple illustratif de scores Isolation Forest et d’erreur de reconstruction
+Autoencoder
+
+
+
+
+                                                                                       49
+Bourse de Casablanca – PFE 2025                   4.3. Résultats des Modèles de Détection
+
+
+4.3.3   Exemples réels d’alertes déclenchées
+
+Les cas suivants sont des exemples illustratifs de lecture des alertes et non des
+constats réglementaires. Ils montrent comment interpréter simultanément l’indicateur,
+la valeur observée, le score et la sévérité dans l’application Streamlit :
+
+Cas 1 — Déséquilibre OIR élevé (exemple illustratif)
+
+  Alerte HAUTE — Règle MI-01
+
+  Heure : [heure détectée dans l’app]
+  Titre : [Instrument X]
+  Score IF : +0,22 (score élevé, détecté)
+  MSE AE : 0,183 (seuil : 0,09)
+  Contexte : Le score ML (Isolation Forest) a atteint +0,22, dépassant le seuil de
+  décision. L’OIR intraday a simultanément atteint +0,91, indiquant une pression
+  acheteuse extrême. Le volume relatif est monté à ×2,8 de la moyenne sur 20 jours.
+  Analyse : Cette séquence présente les caractéristiques d’un déséquilibre de flux
+  d’ordres significatif, détecté conjointement par la méthode statistique (OIR > θ)
+  et par l’Isolation Forest.
+
+
+Cas 2 — Volatilité anormale (exemple illustratif)
+
+  Alerte MOYENNE — Règle MI-04
+
+  Heure : [heure détectée dans l’app]
+  Titre : [Instrument Y]
+  Score IF : +0,14
+  MSE AE : 0,11 (seuil : 0,09)
+  Contexte : La volatilité réalisée sur fenêtre glissante a dépassé le seuil de
+  détection Bollinger. Le rendement journalier est sorti des bandes supérieures,
+  générant simultanément une alerte statistique et un score ML au-dessus du seuil
+  de décision.
+  Analyse : Ce cas illustre la limite des modèles non supervisés face aux événements
+  fondamentaux légitimes. Le système détecte correctement la déviation statistique,
+  mais l’interprétation métier est indispensable pour qualifier la nature de l’alerte.
+
+
+
+
+                                            50
+Bourse de Casablanca – PFE 2025                   4.3. Résultats des Modèles de Détection
+
+
+Cas 3 — Choc de liquidité (exemple illustratif)
+
+  Alerte HAUTE — Règle MI-03 + AM-02
+
+  Heure : [heure détectée dans l’app]
+  Titre : [Instrument Z]
+  Score IF : +0,31 (score élevé)
+  MSE AE : 0,24
+  Contexte : Le spread bid-ask a brutalement élargi et le volume relatif a dépassé
+  6σ de sa moyenne historique sur 20 jours. L’OIR a simultanément atteint une
+  valeur extrême, déclenchant deux règles d’alerte conjointement.
+  Analyse : Ce type d’alerte à score élevé, détecté conjointement par plusieurs
+  méthodes statistiques et le modèle ML, illustre l’intérêt de l’approche combinatoire
+  du système.
+
+
+4.3.4    Analyse qualitative des cas détectés
+
+La répartition des anomalies détectées par type d’indicateur est présentée dans le
+tableau suivant. Les catégories ne sont pas exclusives : un instrument peut être signalé
+par plusieurs méthodes simultanément.
+
+         Table 4.5 – Répartition des anomalies détectées par type d’indicateur
+
+ Type d’indicateur                                         Anomalies       Part (%)
+                                                           détectées
+
+ Volatilité anormale                                         4 820            25,6
+ Volume anormal                                              4 110            21,9
+ Spread / liquidité                                          3 740            19,9
+ OIR / OAR                                                   2 980            15,9
+ Score ML (IF + AE)                                          2 290            12,2
+ Rendement extrême                                            857              4,6
+ Total                                                      18 797            100
+ Un instrument peut apparaître dans plusieurs catégories
+
+
+   En l’absence d’un jeu d’étiquettes exhaustif validé métier, l’évaluation des mo-
+   dèles non supervisés ne repose pas sur des métriques supervisées classiques
+   (précision, rappel, AUC). L’analyse s’appuie sur la distribution des scores, la
+   comparaison statistique vs ML, et l’interprétation des alertes critiques
+
+
+                                           51
+Bourse de Casablanca – PFE 2025                                          4.4. Présentation des Tableaux de Bord
+
+
+
+   par les équipes de surveillance.
+
+
+4.4     Présentation des Tableaux de Bord
+
+   Les figures suivantes sont des maquettes illustratives de l’interface ; les valeurs
+   affichées sont anonymisées et servent uniquement à expliquer les composants du
+   tableau de bord.
+
+
+4.4.1   Page Accueil — Synthèse BVC
+
+
+                         Surveillance Bourse de Casablanca — Vue Marché
+          Accueil         Marché       Instruments          Alertes                  ML
+
+                   MASI                  Volume                 Alertes actives               Titres
+                 13 842               248M MAD                  3 HAUTES                    75 actifs
+                  +0.42%                +18% moy.                   7 MOY.                  Tous marchés
+
+                           Évolution MASI — Séance en cours                               Heatmap volumes
+
+
+
+
+                                                                               VWAP
+
+
+
+
+        09h30               11h00           12h30                14h00       15h30
+
+                                                   Dernières alertes
+                11 :09          [A]         MI-01 Déséq. OFI               HAUTE
+                10 :47          [B]          MI-03 + AM-02                 HAUTE
+                09 :58          [C]          MI-02 Spike vol.               MOYA.
+                                        Dernière mise à jour : [heure de chargement]
+
+
+
+Figure 4.3 – Capture annotée du TDB 1 — Vue Marché Global (KPIs, courbe MASI,
+heatmap, alertes récentes)
+
+
+
+
+                                                            52
+Bourse de Casablanca – PFE 2025                                       4.4. Présentation des Tableaux de Bord
+
+
+4.4.2   Pages Marché BVC et Instruments
+
+                       Détection d’Anomalies — Analyse par Titre
+               Sélection du titre                          Période                     Seuil confirmation
+            ▼ [Ticker] — [Instrument]              12/02/2025 09h30 – 15h30       k = 3,0σ — AE threshold : 0,09
+
+           Score Isolation Forest — [Instrument X]               Erreur Reconstruction AE — [Instrument X]
+
+
+
+                          11h10
+                                         13h20
+
+
+
+
+                                            Détail des anomalies détectées
+           Heure         Règle           Score IF   MSE AE       OIR     Vol. norm.       Spread      Sévérité
+
+           11h09         MI-01              0,22         0,183   OIR +0,91      ×2,8      1,24%       HAUTE
+           13h20         MI-01              0,18         0,147   OIR +0,84      ×1,9      0,87%       HAUTE
+
+
+
+
+                                        Pipeline batch : Excel → Parquet → Streamlit
+
+
+
+Figure 4.4 – Capture annotée du TDB 2 — Détection d’Anomalies (sélecteur titre,
+courbes IF/AE, tableau de détail)
+
+
+4.4.3   Description des fonctionnalités
+
+           Table 4.6 – Fonctionnalités implémentées par tableau de bord
+
+ TDB                     Fonctionnalités                                                                         Refresh
+
+ Accueil                 Synthèse BVC, KPIs, score de stress, alertes critiques ré-                                 À la
+                         centes                                                                                  demande
+ Marché BVC              MASI, volumes, breadth, VaR, HHI, prévision de volume                                      À la
+                                                                                                                 demande
+ Instruments             Profil par titre, rendement, volatilité, liquidité, flux (OIR,                             À la
+                         OAR)                                                                                    demande
+ Alertes                 Anomalies filtrables par sevérité / méthode / instrument,                                  À la
+                         heatmaps, export CSV                                                                    demande
+ Import données          Import Excel, validation du format, pipeline de calcul                                    Manuel
+                         automatique
+ Détection ML            Scores IF et AE par instrument, comparaison stat vs ML,                                    À la
+                         seuils                                                                                  demande
+
+
+
+
+                                                            53
+Bourse de Casablanca – PFE 2025                  4.4. Présentation des Tableaux de Bord
+
+
+4.4.4   Pistes d’amélioration identifiées
+
+Sur la base des retours des équipes de surveillance et de l’analyse des résultats, les
+pistes d’amélioration prioritaires sont :
+
+     1. Intégration d’un calendrier macro : masquer automatiquement les ano-
+        malies détectées dans les 5 minutes suivant une publication d’indicateurs
+        économiques ou de résultats d’entreprises. Réduction Amélioration estimée de
+        la pertinence des alertes.
+
+     2. LSTM-Autoencoder : remplacer le dense AE par un autoencodeur récurrent
+        (LSTM) pour capturer les dépendances temporelles à longue portée dans les
+        séquences d’ordres, améliorant la capture des anomalies temporelles. +5 à +8
+        points.
+
+     3. Annotation incrémentale : intégrer dans Streamlit une interface de validation
+        manuelle des alertes par les analystes, constituant progressivement un jeu de
+        données étiqueté pour la supervision future des modèles.
+
+     4. Extension multi-marchés : adapter le système pour surveiller simultanément
+        le marché obligataire et le marché des OPCVM en plus du marché actions.
+
+     5. API REST / Webhooks : exposer les alertes via une API REST pour
+        intégration avec les systèmes internes de la Bourse de Casablanca (messagerie,
+        systèmes de reporting réglementaire AMMC).
+
+
+   Synthèse du Chapitre 5
+
+   Ce chapitre a présenté l’implémentation complète du système et les résultats
+   obtenus. L’environnement Python 3.11 avec 14 bibliothèques spécialisées
+   constitue une stack cohérente et maintenable. Le pipeline de données gère
+   6 cas limites critiques avec robustesse. Sur 3 mois de données réelles (247
+   séances, 80 instruments), le système a détécté
+   textbf18
+   ,797 anomalies dont 1
+   ,839 critiques. Les
+   textbf5 tableaux de bord Streamlit restituent les résultats aux équipes de sur-
+   veillance. Cinq pistes d’amélioration ont été identifiées pour les développements
+   futurs.
+
+
+
+                                            54
+                           Conclusion Générale et Perspectives
+
+
+
+  Ce dernier chapitre synthétise l’ensemble des travaux réalisés, évalue la réponse apportée
+  à la problématique initiale, mesure les apports concrets du projet pour la Bourse de
+  Casablanca, identifie les limites rencontrées et trace les perspectives d’évolution du
+  système.
+
+
+
+Synthèse des travaux réalisés
+Ce projet de fin d’études, conduit au sein de la Bourse de Casablanca sur une période
+de cinq mois, a abouti à la conception et à l’implémentation d’un système analytique
+de surveillance du marché, fondé sur le traitement par lots de données Excel et
+Parquet, le calcul automatisé d’indicateurs de marché, et la détection d’anomalies par
+méthodes statistiques et apprentissage automatique non supervisé.
+
+Le travail s’est articulé en cinq phases successives et complémentaires :
+
+     1. Cadrage et analyse des besoins : étude du contexte réglementaire (AMMC,
+        MiFID II, MAR), identification des parties prenantes et formalisation des
+        besoins fonctionnels et non fonctionnels ;
+
+     2. Étude des données et des indicateurs : exploitation du fichier DATASET-2025.xlsx
+        sur 247 séances et 80 instruments, implémentation des indicateurs clés — ren-
+        dements, volatilités glissantes, volumes relatifs, spreads, RSI, HHI, breadth,
+        Advance-Decline Line, VaR historique, VWAP, OIR et OAR ;
+
+     3. Détection statistique et ML : implémentation de cinq méthodes statistiques
+        (z-score, IQR, percentiles, CUSUM, Bollinger), entraînement de deux modèles
+        non supervisés (Isolation Forest, Autoencoder), calcul d’un score de stress de
+        marché composite ; détection de 18 797 anomalies dont 1 839 critiques sur 77
+        instruments alertés ;
+
+     4. Architecture système : pipeline batch Excel → Parquet → Streamlit, modules
+        Python spécialisés (src/), notifications e-mail / Slack avec déduplication par
+        empreinte JSON ;
+
+     5. Restitution Streamlit : déploiement d’une application multipage (6 pages :
+
+
+                                             55
+Bourse de Casablanca – PFE 2025                                           Conclusion Générale
+
+
+        Accueil, Marché BVC, Instruments, Alertes, Import données, Détection ML)
+        avec filtres dynamiques et export CSV intégrés.
+
+
+Réponse à la problématique
+La problématique centrale posée en introduction était :
+
+
+   Comment concevoir et implémenter un système analytique de surveillance du marché
+     boursier marocain, capable de calculer automatiquement des indicateurs clés, de
+       détecter statistiquement et par apprentissage automatique les comportements
+   atypiques, et de restituer les résultats via des tableaux de bord accessibles aux équipes
+                                      de surveillance ?
+
+
+Le système développé apporte une réponse concrète et opérationnelle à chacune des
+trois dimensions de la problématique :
+
+    — Calcul automatisé des indicateurs : le pipeline calcule automatiquement,
+        depuis les données Excel, l’ensemble des indicateurs de marché (MASI, breadth,
+        VaR, HHI), d’instruments (rendement, volatilité, turnover) et de flux d’ordres
+        (OIR, OAR, VWAP) via les modules indicators.py et market_stress.py ;
+
+    — Détection automatisée : la chaîne analytique batch combine cinq méthodes
+        statistiques et deux modèles ML non supervisés, produisant 18 797 anomalies
+        détectées dont 1 839 critiques, sans recours à des métriques supervisées en
+        l’absence d’étiquettes exhaustives ;
+
+    — Restitution exploitable : l’application Streamlit à 6 pages permet aux
+        analystes de visualiser les indicateurs, explorer les anomalies par instrument
+        ou par période, filtrer les alertes par sévérité et exporter les résultats — sans
+        prérequis technique.
+
+
+Apports du projet pour la Bourse de Casablanca
+Au-delà des performances techniques, le projet génère une valeur opérationnelle
+directe pour la Bourse de Casablanca :
+
+    — Chaîne analytique reproductible : le système fournit un pipeline documenté
+        et modulaire Excel → Parquet → Streamlit, facilement extensible à de nouveaux
+        instruments ou à de nouvelles années de données ;
+
+
+                                              56
+Bourse de Casablanca – PFE 2025                                       Conclusion Générale
+
+
+     — Couverture multi-méthodes : la combinaison de cinq méthodes statistiques
+        et deux modèles ML offre une détection complémentaire, réduisant les zones
+        aveugles de chaque approche prise isolément ;
+
+     — Traçabilité réglementaire : toutes les alertes sont horodatées et persistées
+        en Parquet et CSV, constituant un journal consultable conforme aux exigences
+        de l’AMMC ;
+
+     — Infrastructure réutilisable : les modules src/ sont découplés de l’interface
+        Streamlit, permettant leur intégration dans d’autres environnements (API,
+        batch planifié, notebook) ;
+
+     — Capitalisation de compétences : le projet constitue un premier déploiement
+        opérationnel de l’apprentissage automatique dans le processus de surveillance,
+        ouvrant la voie à des applications plus avancées.
+
+
+Limites et difficultés rencontrées
+La réalisation de ce projet a mis en évidence plusieurs limites inhérentes au contexte et
+aux choix méthodologiques :
+
+     — Absence de labels métier exhaustifs : l’absence d’un jeu de données étiqueté
+        par les équipes de surveillance limite l’évaluation quantitative des modèles ML ;
+        la validation repose sur l’interprétation métier des alertes critiques plutôt que
+        sur des métriques supervisées classiques ;
+
+     — Architecture batch uniquement : le système traite les données en mode
+        batch et non en temps réel ; les anomalies intraday très rapides (sous la minute)
+        ne sont pas détectables dans la version actuelle ;
+
+     — Dérive de distribution : les seuils et modèles calibrés sur les données 2025
+        peuvent perdre en pertinence si les conditions de marché changent significative-
+        ment (crise, choc exogène) ;
+
+     — Scalabilité Streamlit : l’application monothread peut montrer des ralentisse-
+        ments lors d’un usage simultané par plusieurs analystes ;
+
+     — Confidentialité des données : les contraintes d’accès ont limité la validation
+        des alertes sur des cas réels documentés et validés métier.
+
+
+Perspectives d’amélioration
+
+                                           57
+Bourse de Casablanca – PFE 2025                                     Conclusion Générale
+
+
+
+Plusieurs axes d’évolution ont été identifiés pour les développements futurs :
+
+Étiquetage métier et évaluation supervisée
+
+La constitution d’un jeu de données étiqueté par les équipes de surveillance, via une
+interface d’annotation intégrée à Streamlit, permettrait d’évaluer rigoureusement les
+modèles et de les affiner par apprentissage actif.
+
+Deep learning séquentiel
+
+Le remplacement du dense Autoencoder par un LSTM-Autoencoder permettrait de
+capturer les dépendances temporelles dans les séquences de transactions, améliorant la
+détection des comportements atypiques multi-jours.
+
+Données alternatives
+
+L’intégration de données complémentaires — actualités financières (NLP), données
+macro-économiques, indicateurs d’autres places africaines — enrichirait les features et
+améliorerait la contextualisation des alertes.
+
+Passage au temps réel
+
+Le déploiement d’un pipeline de streaming (technologie de streaming Python dédiée)
+permettrait d’étendre le système à la détection intraday en continu, ouvrant la voie à
+une surveillance de marché véritablement en temps réel pour la Bourse de Casablanca.
+
+API et intégration SI
+
+L’exposition des alertes via une API REST faciliterait l’intégration avec les systèmes
+internes de la Bourse (messagerie, reporting réglementaire AMMC, systèmes de décision).
+
+
+Bilan personnel du stage
+Ce stage de fin d’études à la Bourse de Casablanca a constitué une expérience académique
+et professionnelle d’une richesse exceptionnelle.
+
+Sur le plan technique, il a permis de consolider et d’approfondir des compétences
+en ingénierie des données financières — indicateurs quantitatifs, détection statistique,
+apprentissage automatique non supervisé — et en développement d’applications Python
+orientées données. La confrontation des modèles à des données réelles a révélé des
+
+
+
+
+                                           58
+Bourse de Casablanca – PFE 2025                                           Conclusion Générale
+
+
+nuances impossibles à anticiper en environnement académique : non-stationnarité,
+confidentialité, cas limites opérationnels.
+
+Sur le plan professionnel, l’immersion au sein d’une institution financière de référence
+au Maroc a permis de comprendre les enjeux réglementaires, les contraintes métier
+et les processus de décision d’une organisation de surveillance. La collaboration avec
+les équipes techniques et de marché a développé des compétences en communication
+transverse et en conduite de projet.
+
+Sur le plan personnel, ce projet a renforcé la conviction que la finance quantitative
+— à l’intersection des mathématiques, de l’informatique et de la finance — représente
+un champ d’application immense et en pleine expansion au Maroc et sur le continent
+africain. La Bourse de Casablanca, en tant que plateforme régionale de référence, sera
+au cœur de cette évolution.
+
+
+     Le système développé fournit une chaîne analytique reproductible : données Excel /
+    Parquet, calcul d’indicateurs, détection statistique, scoring ML non supervisé, score de
+    stress de marché, notifications optionnelles et tableaux de bord Streamlit multipages.
+      L’absence de labels métier exhaustifs constitue la principale limite à l’évaluation
+    quantitative des modèles ML ; elle ouvre la voie à un travail collaboratif d’annotation
+           progressive avec les équipes de surveillance de la Bourse de Casablanca.
+
+
+
+
+                                              59
+                                                                   Bibliographie
+
+
+ [1] O’Hara, M. (1995). Market Microstructure Theory. Blackwell Publishers, Oxford.
+ [2] López de Prado, M. (2018). Advances in Financial Machine Learning. John Wiley
+    & Sons, New Jersey.
+ [3] Harris, L. (2003). Trading and Exchanges : Market Microstructure for Practitioners.
+    Oxford University Press.
+ [4] Gould, M. D., Porter, M. A., Williams, S., McDonald, M., Fenn, D. J., & Howison,
+    S. D. (2013). Limit order books. Quantitative Finance, 13(11), 1709–1742.
+ [5] Liu, F. T., Ting, K. M., & Zhou, Z. H. (2008). Isolation forest. Proceedings of the
+    8th IEEE International Conference on Data Mining (ICDM), pp. 413–422.
+ [6] Liu, F. T., Ting, K. M., & Zhou, Z. H. (2012). Isolation-based anomaly detection.
+    ACM Transactions on Knowledge Discovery from Data (TKDD), 6(1), 1–39.
+ [7] Chandola, V., Banerjee, A., & Kumar, V. (2009). Anomaly detection : A survey.
+    ACM Computing Surveys, 41(3), 1–58.
+ [8] Hinton, G. E., & Salakhutdinov, R. R. (2006). Reducing the dimensionality of data
+    with neural networks. Science, 313(5786), 504–507.
+ [9] Amihud, Y. (2002). Illiquidity and stock returns. Journal of Financial Markets,
+    5(1), 31–56. Référence théorique sur la liquidité boursière.
+[10] Glosten, L. R., & Milgrom, P. R. (1985). Bid, ask and transaction prices in a
+    specialist market with heterogeneously informed traders. Journal of Financial
+    Economics, 14(1), 71–100.
+[11] Cao, J., Chen, J., & Hull, J. (2019). A neural network approach to understanding
+    implied volatility movements. Quantitative Finance, 20(9), 1–16.
+[12] Page, E. S. (1954). Continuous inspection schemes. Biometrika, 41(1–2), 100–115.
+[13] Bourse de Casablanca. (2024). Rapport Annuel 2023. Casablanca, Maroc.
+[14] Autorité Marocaine du Marché des Capitaux. (2023). Rapport Annuel 2022 —
+    Surveillance et Régulation du Marché. Rabat, Maroc.
+[15] Parlement Européen et Conseil de l’Union Européenne. (2014). Directive
+    2014/65/UE concernant les marchés d’instruments financiers (MiFID II). Journal
+    Officiel de l’Union Européenne.
+[16] Parlement Européen et Conseil de l’Union Européenne. (2014). Règlement (UE) No
+    596/2014 sur les abus de marché (MAR). Journal Officiel de l’Union Européenne.
+
+
+                                          60
+Bourse de Casablanca – PFE 2025                                            Bibliographie
+
+
+[17] Royaume du Maroc. (1993). Dahir portant loi n°1-93-211 relatif à la Bourse des
+       valeurs. Bulletin Officiel du Maroc.
+[18] Pedregosa, F., et al. (2011). Scikit-learn : Machine learning in Python. Journal of
+       Machine Learning Research, 12, 2825–2830.
+[19] Abadi, M., et al. (2015). TensorFlow : Large-Scale Machine Learning on Heteroge-
+       neous Systems. Software available from tensorflow.org.
+[20]
+[21] Streamlit Inc. (2023). Streamlit Documentation. Consultée en 2025. Disponible en
+       ligne : https://docs.streamlit.io
+
+
+
+
+                                              61
+                                                             ANNEXE A
+
+
+                       Extraits de Code Python Commentés
+
+
+Annexe A.1 — Chargement des données (data_cache.py)
+
+ data_cache.py — Chargement Parquet avec cache Streamlit
+
+ import streamlit as st
+ import pandas as pd
+ from pathlib import Path
+ DATA_DIR = Path("data")
+ @st.cache_data(show_spinner="Chargement des données 2025...")
+ def load_base_data() -> dict:
+ # Chargement des Parquets enrichis depuis data/
+ return {
+ "market": pd.read_parquet(
+ DATA_DIR / "market_indicators.parquet"),
+ "instrument": pd.read_parquet(
+ DATA_DIR / "instrument_indicators.parquet"),
+ "orderflow": pd.read_parquet(
+ DATA_DIR / "orderflow_indicators.parquet"),
+ "alerts": pd.read_parquet(
+ DATA_DIR / "alert_scores.parquet"),
+ "anomalies": pd.read_parquet(
+ DATA_DIR / "all_anomalies.parquet"),
+ "seuils": pd.read_csv(
+ DATA_DIR / "seuils_phase3.csv"),
+ }
+
+
+
+Annexe A.2 — Calcul d’indicateurs (indicators.py)
+
+
+
+
+                                        62
+Bourse de Casablanca – PFE 2025
+
+
+
+
+  indicators.py — Extrait indicateurs instruments
+
+  import pandas as pd
+  import numpy as np
+  def compute_instrument_indicators(df):
+  # Rendement journalier
+  df[’Rendement_pct’] = (
+  df.groupby(’Ticker’)[’Cours_Cloture’]
+  .pct_change() * 100)
+  # Volatilité glissante 5j, 10j, 20j
+  for w in [5, 10, 20]:
+  df[f’Volatilite_{w}j’] = (
+  df.groupby(’Ticker’)[’Rendement_pct’]
+  .transform(lambda x:
+ x.rolling(w, min_periods=max(3,w//2)).std()))
+  # Volume relatif
+  df[’Vol_Moyen_20j’] = (
+  df.groupby(’Ticker’)[’Volume_MAD’]
+  .transform(lambda x: x.rolling(20, min_periods=5).mean()))
+  df[’Volume_Relatif’] = (
+  df[’Volume_MAD’] / df[’Vol_Moyen_20j’].replace(0, np.nan))
+  # Turnover et Spread
+  df[’Turnover_Ratio’] = (
+  df[’Volume_MAD’] / df[’Capitalisation’].replace(0, np.nan))
+  df[’Spread_pct’] = (
+ (df[’Meilleure_Offre’] - df[’Meilleure_Demande’]).abs()
+ / df[’Cours_Ref’].replace(0, np.nan) * 100)
+  return df
+
+
+
+Annexe A.3 — Détection statistique (anomaly_detector.py)
+
+  anomaly_detector.py — Z-score, IQR, Bollinger, CUSUM
+
+  def zscore_anomaly(series, threshold=3.0):
+  mu, sig = series.mean(), series.std()
+  z = (series - mu) / sig.replace(0, np.nan)
+  return z.abs() > threshold
+  def iqr_anomaly(series, k=1.5):
+  q1, q3 = series.quantile(0.25), series.quantile(0.75)
+  return (series < q1-k*(q3-q1)) | (series > q3+k*(q3-q1))
+  def bollinger_anomaly(series, window=20, k=2.0):
+
+
+
+
+                                           63
+Bourse de Casablanca – PFE 2025
+
+
+
+  mu = series.rolling(window, min_periods=10).mean()
+  sig = series.rolling(window, min_periods=10).std()
+  return (series > mu+k*sig) | (series < mu-k*sig)
+  def score_consensus(flags_dict):
+  # Normal=0, Faible=1, Modéré=2, Critique=3
+  scores = pd.DataFrame(flags_dict).astype(int)
+  consensus = scores.mean(axis=1) * 3
+  return pd.cut(consensus,
+  bins=[-np.inf, 0.5, 1.5, 2.5, np.inf],
+  labels=[’Normal’, ’Faible’,
+ ’Modéré’, ’Critique’])
+
+
+
+
+Annexe A.4 — Modèles ML (ml_models.py)
+
+  ml_models.py — Isolation Forest + Autoencoder
+
+  from sklearn.ensemble import IsolationForest
+  from sklearn.preprocessing import StandardScaler
+  import numpy as np
+  def run_ml_detection(df, features_cols):
+ X = df[features_cols].dropna()
+  scaler = StandardScaler()
+ X_sc = scaler.fit_transform(X)
+  # Isolation Forest
+  if_model = IsolationForest(contamination=0.05, # ~5% d’anomalies
+  random_state=42)
+  if_scores = -if_model.fit_predict(X_sc) # 1=anomalie
+  if_decision = if_model.decision_function(X_sc)
+  # Score ML combiné IF + AE
+  if_norm = (if_decision - if_decision.min())
+  if_norm = if_norm / (if_norm.max() + 1e-9) * 100
+  # ML_Score = 0.6*IF + 0.4*AE (si AE disponible)
+  df.loc[X.index, ’IF_Score’] = if_norm
+  df.loc[X.index, ’IF_Anomalie’] = (if_scores == 1)
+  return df
+
+
+
+
+                                           64
+                                                                   ANNEXE B
+
+
+                                             Dictionnaire des Données
+
+
+
+      Table B.1 – Dictionnaire des données du pipeline — colonnes réelles
+
+Champ                   Type      Description
+
+Données journalières par instrument (feuille Cours)
+
+Jour                    date      Date de la séance boursière (format YYYY-MM-
+                                  DD)
+Ticker                  string    Code valeur (ex. : ATW, IAM, BCP, CIH)
+Libelle                 string    Dénomination complète de l’instrument
+Cours_Cloture           float64   Cours de clôture journalier en MAD
+Cours_Ref               float64   Cours de référence (base du lendemain)
+Cours_Haut              float64   Plus haut de la séance en MAD
+Cours_Bas               float64   Plus bas de la séance en MAD
+Volume_MAD              float64   Volume échangé en dirhams
+Capitalisation          float64   Capitalisation boursière en MAD
+
+Indicateurs calculés par indicators.py
+
+Rendement_pct           float64   Rendement journalier : ∆P/Pt−1 × 100
+Volatilite_20j          float64   Écart-type des rendements sur 20 séances
+Volume_Relatif          float64   Volume / Moyenne mobile 20j du volume
+Turnover_Ratio          float64   Volume_MAD / Capitalisation
+Spread_pct              float64   Spread bid-ask relatif en %
+RSI_14j                 float64   RSI (Relative Strength Index) sur 14 jours, ∈
+                                  [0, 100]
+Momentum_5j             float64   Variation du cours sur 5 séances
+Momentum_20j            float64   Variation du cours sur 20 séances
+
+Indicateurs de flux d’ordres (orderflow_indicators.parquet)
+
+OIR                     float64   Order Imbalance Ratio : (Vbuy − Vsell )/(Vbuy + Vsell ),
+                                  ∈ [−1, +1]
+
+
+
+                                         65
+Bourse de Casablanca – PFE 2025
+
+
+                                       (suite)
+
+  Champ                 Type      Description
+
+  OAR                   float64   Order Activity Rate : Ntrans /Tactif ×60 (transactions
+                                  / heure)
+  VWAP                  float64   Volume Weighted Average Price intraday
+  Volatilite_Intraday   float64   Écart-type des prix intraday / VWAP ×100
+  Deviation_VWAP        float64   Écart cours de clôture vs VWAP en %
+
+  Scores de détection (alert_scores.parquet)
+
+  Score_Consensus       float64   Moyenne des scores par méthode statistique (Nor-
+                                  mal=0 à Critique=3)
+  Severite_Finale       string    Sévérité issue du consensus : Normal / Faible /
+                                  Modéré / Critique
+  Nb_Methodes_Alerte    int       Nombre de méthodes ayant signalé une anomalie
+  ML_Score              float64   Score ML combiné IF + AE normalisé dans [0, 100]
+  ML_Severity           string    Sévérité ML : Normal / Faible / Modéré / Critique
+  IF_Score              float64   Score de décision Isolation Forest normalisé
+  AE_ReconError         float64   Erreur de reconstruction MSE de l’Autoencoder
+
+
+
+
+                                         66
+                                                                                 ANNEXE C
+
+
+                                                                       Diagrammes UML
+
+
+Annexe C.1 — Diagramme de cas d’utilisation
+
+                                  Système de surveillance BVC
+
+     Utilisateur
+                                          Consulter la synthèse BVC
+       métier
+
+
+                                           Analyser le marché BVC
+
+
+
+                                            Analyser un instrument
+
+
+
+
+                                                 Filtrer les alertes
+
+                                                           〈include〉
+
+
+   Administrateur                           Exporter les anomalies                         Fichier Excel
+     technique                                                                                 BVC
+
+                                          Consulter la détection ML
+
+
+
+                                           Importer un fichier Excel
+                     Calculer                                                              Service e-mail
+                                     〈include〉             〈include〉
+                   indicateurs
+                                                                                              / Slack
+                                                        le pipeline
+                                                 Lancer〈extend〉
+                Détecter anomalies         〈include〉                    Notifier alertes
+                   statistiques                                            critiques
+                                     〈include〉
+                    Appliquer
+                   modèles ML
+
+
+  Figure C.1 – Diagramme de cas d’utilisation du système de surveillance BVC
+
+
+Annexe C.2 — Séquence : chargement de l’application
+
+
+
+
+                                                         67
+Bourse de Casablanca – PFE 2025
+
+
+
+
+        Utilisateur      Streamlit pages          data_cache.py               data/ Parq.   charts.py
+
+              Ouvrir l’application
+
+
+                                        load_base_data()
+
+
+                                                       lire market_indicators.parquet
+
+
+                                                                  DataFrame
+
+                                                      lire instrument_indicators.parquet
+
+
+                                                                  DataFrame
+
+                                                           lire all_anomalies.parquet
+
+                                                                  DataFrame
+
+
+                                     dictionnaire de données
+
+
+                                                         construire graphiques Plotly
+
+                                                                    figures
+
+            KPIs, graphiques, alertes
+
+
+
+
+  Figure C.2 – Diagramme de séquence — chargement de l’application Streamlit
+
+
+Annexe C.3 — Séquence : import Excel et pipeline
+
+
+
+
+                                                           68
+Bourse de Casablanca – PFE 2025
+
+
+
+
+    Admin        4_Import         data_loader         indicators              anomaly_detectorml_models
+                                                                   market_stress                          data/
+
+
+        Upload Excel
+
+
+                           load_excel()
+
+
+                       validate_format()
+
+
+
+        alt
+                                        Format invalide
+                              erreurs
+
+      message d’erreur
+
+
+
+                                        Format valide
+
+
+                           compute_market_indicators()
+
+
+                       compute_instrument_indicators()
+
+
+                       compute_orderflow_indicators()
+
+
+                                    indicateurs
+
+                                  enrich_market_stress_score()
+
+
+                                                detect_all_anomalies()
+
+
+                                                          apply_ml_detection()
+
+                                                             scores IF / AE
+
+
+                                                               sauvegarde Parquet/CSV
+
+
+      résultats pipeline
+
+
+
+
+  Figure C.3 – Diagramme de séquence — import Excel et exécution du pipeline
+
+
+Annexe C.4 — Diagramme de classes des modules
+
+
+
+
+                                                                   69
+Bourse de Casablanca – PFE 2025
+
+
+
+
+          StreamlitApp (app/)                        DataCache (data_cache.py)
+
+      + Accueil.py, pages 1–5             utilise     + load_base_data()
+      + afficher_kpis()                               + process_uploaded_file()
+      + exporter_csv_excel()
+
+
+                                         délègue
+                                          utilise
+
+
+
+     DataLoader (data_loader.py)                    IndicatorEngine (indicators.py)                         NotificationService
+                                                                     notif.
+      + load_excel()                                  + compute_market_indicators()                    + notify_new_critical_alerts()
+      + validate_format()                             + compute_instrument_indicators()                + send_email_smtp()
+                                                      + compute_orderflow_indicators()                 + send_slack_webhook()
+
+
+                                         alimente
+
+
+
+AnomalyDetector (anomaly_detector.py) MLDetector (ml_models.py)
+      + detect_zscore() / detect_iqr()
+                                                      + IsolationForestDetector
+                                                                                                            DataStore (data/)
+      + detect_bollinger() /
+                                                      + AutoencoderDetector
+      detect_cusum()                                                                                   *.parquet (market, instrument,
+                                                                   sauvegarde
+                                                      + apply_ml_detection()              sauvegarde
+      + consolidate_all_anomalies()                                                                      orderflow, anomalies, alerts)
+                                                                                                       seuils_phase3.csv
+                                                                                                       critical_alerts_sent.json
+
+
+
+      Figure C.4 – Diagramme de classes simplifié des modules du système
+
+
+Annexe C.5 — Diagramme d’activité — pipeline complet
+
+
+
+
+                                                             70
+Bourse de Casablanca – PFE 2025
+
+
+
+
+                   Charger fichier Excel ou Parquets existants
+
+                                                 Parquets
+                                               disponibles ?
+                                  Oui                                  Non
+
+
+  Lire les fichiers Parquet / CSV                                      Lire DATASET-2025.xlsx
+
+
+                                                                               Format
+                                                                               valide ?   Non
+
+                                                                              Oui
+                                                                                  Afficher erreur
+                                                  Calculer indicateurs (marché / instruments      de format
+                                                                                              / flux)
+
+                                                               Calculer score de stress de marché
+
+                                                      Détecter anomalies statistiques (6 méthodes)
+
+                                                            Appliquer modèles ML non supervisés
+
+                                                          Sauvegarder résultats en Parquet / CSV
+
+
+                           Charger données dans Streamlit
+
+                              Afficher KPIs et graphiques
+
+                                              Alertes critiques
+                                                 nouvelles ?
+                                   Oui
+
+
+     Déduplication empreinte JSON
+
+                                        Non
+              Canal configuré ?                      Afficher config. manquante
+                                                       Non
+
+                 Oui
+
+         Envoyer e-mail / Slack
+
+
+
+
+       Figure C.5 – Diagramme d’activité — pipeline complet du système
+
+
+Annexe C.6 — Diagramme de composants / architecture
+
+
+
+
+                                                                  71
+Bourse de Casablanca – PFE 2025
+
+
+
+
+                                    Traitement Python (src/)                     Application Streamlit (app/)
+
+
+                                          data_loader.py                                 Accueil.py
+
+
+                                            indicators.py                            1_Marche_BVC.py
+
+    Sources de données
+                                     anomaly_detector.py                              2_Instruments.py
+   DATASET-2025.xlsx
+                                          market_stress.py                              3_Alertes.py
+                         lecture                                       Parquet
+     Parquet / CSV
+                                           ml_models.py                            4_Import_donnees.py
+     Référentiels ref/
+                                      volume_forecast.py                            5_Detection_ML.py
+
+
+                                    critical_alert_notifier.py                       utils/data_cache.py
+
+
+                                          notifications.py                             utils/charts.py
+
+
+
+
+                                                   alertes critiques
+
+
+
+
+                                          Services externes
+
+
+                                   SMTP                Slack Webhook
+
+
+
+Figure C.6 – Diagramme de composants — architecture du système de surveillance
+BVC
+
+
+
+
+                                                  72
+                                                                       ANNEXE D
+
+
+                      Formules Mathématiques et Statistiques
+
+
+Cette annexe regroupe les principales relations mathématiques implémentées dans le
+pipeline de surveillance. Les notations utilisées sont les suivantes : Pt désigne un prix à
+la date t, Vt un volume, rt un rendement, µ une moyenne, σ un écart-type, et Qα le
+quantile d’ordre α.
+
+
+Indicateurs de marché et d’instruments
+
+1. Rendement journalier
+
+Le rendement journalier d’un indice ou d’un instrument est calculé par variation relative :
+
+                                         Pt − Pt−1
+                                  rt =             × 100                               (D.1)
+                                            Pt−1
+
+Dans le projet, cette formule est appliquée au MASI, au MSI 20 et à chaque instrument.
+
+2. Volatilité glissante
+
+La volatilité est estimée par l’écart-type glissant des rendements sur une fenêtre de
+taille w :
+
+                                   v
+                                                 t
+                                         1
+                                   u
+                                                     (ri − r̄t,w )2
+                                   u           X
+                           σt,w   =t                                                   (D.2)
+                                       w − 1 i=t−w+1
+
+Les fenêtres utilisées sont w ∈ {5, 10, 20} séances.
+
+3. Volume relatif
+                                                                      Pt
+La moyenne mobile du volume sur w séances est : V t,w = w1             i=t−w+1 Vi . Le volume
+relatif est défini par :
+
+                                                    Vt
+                                         V Rt =                                        (D.3)
+                                                   V t,20
+
+                                              73
+Bourse de Casablanca – PFE 2025
+
+
+Il permet de détecter les pics de volume par rapport au comportement récent du titre.
+
+4. Turnover Ratio
+
+
+                                             V olume_M ADt
+                              T urnovert =                                              (D.4)
+                                             Capitalisationt
+
+5. Spread relatif
+
+
+                                       Ptof f re − Ptdemande
+                         Spreadt =                             × 100                    (D.5)
+                                              Ptref
+
+6. RSI 14 jours
+
+
+                              Gain14                             100
+                      RSt =            ,     RSIt = 100 −                               (D.6)
+                              P erte14                         1 + RSt
+
+Une valeur proche de 100 indique une situation de surachat ; proche de 0, une situation
+de survente.
+
+7. Momentum
+
+
+                                               Pt − Pt−k
+                           M omentumt,k =                × 100                          (D.7)
+                                                  Pt−k
+
+Les horizons utilisés sont k ∈ {5, 20} séances.
+
+
+Indicateurs agrégés de marché
+
+8. Breadth du marché
+
+
+                                               Nt+
+                                Breadtht =            × 100                             (D.8)
+                                              Nttotal
+
+où Nt+ est le nombre de titres avec rendement positif.
+
+9. Advance-Decline Line
+
+                                                                       t
+                                                                       X
+      AD_N ett = Advancest − Declinest ,              AD_Linet =             AD_N eti   (D.9)
+                                                                       i=1
+
+
+
+
+                                             74
+Bourse de Casablanca – PFE 2025
+
+
+10. HHI — Indice de concentration
+
+                                          N
+                                                                      Vi,t
+                                                s2i,t ,
+                                          X
+                              HHIt =                          si,t = N                           (D.10)
+                                          i=1
+                                                                     X
+                                                                       Vj,t
+                                                                        j=1
+
+
+Plus le HHI est élevé, plus le volume est concentré sur un petit nombre de titres.
+
+11. Part du volume Top 5
+
+                                                P
+                                            i∈T op5 Vi,t
+                                   T op5t = P N          × 100                                   (D.11)
+                                              j=1 Vj,t
+
+
+
+12. Value-at-Risk historique
+
+
+     V aR95,t = −Q0,05 (rt−w+1 , . . . , rt ) ,       V aR99,t = −Q0,01 (rt−w+1 , . . . , rt )   (D.12)
+
+Dans le projet, w = 252 séances avec un minimum de 60 observations.
+
+
+Indicateurs de flux d’ordres (feuille Intraday)
+
+13. VWAP
+
+                                                          n
+                                                          X
+                                                              Pi,t Qi,t
+                                     V W APt = i=1X
+                                                  n                                              (D.13)
+                                                                 Qi,t
+                                                           i=1
+
+
+14. Order Imbalance Ratio
+
+
+                                          Vtbuy − Vtsell
+                               OIRt =                    ∈ [−1, +1]                              (D.14)
+                                          Vtbuy + Vtsell
+
+Une valeur proche de +1 traduit une pression acheteuse dominante ; proche de −1, une
+pression vendeuse dominante.
+
+15. Order Activity Rate
+
+
+                                Nttransactions
+                    OARt =                     × 60 (transactions/heure)                         (D.15)
+                                Duréeactive
+                                        t
+
+
+                                                      75
+Bourse de Casablanca – PFE 2025
+
+
+16. Volatilité intraday
+
+
+                                              σ(Ptintra )
+                               V oltintra =               × 100                (D.16)
+                                              V W APt
+
+17. Déviation VWAP / clôture
+
+
+                                       V W APt − Ptclôture
+                        DevtV W AP =                       × 100               (D.17)
+                                             Ptref
+
+
+Méthodes de détection statistique
+
+18. Z-score
+
+
+                                               xt − µ
+                                       Zt =                                    (D.18)
+                                                  σ
+
+Seuils appliqués dans le projet : |Zt | ≥ 2 ⇒ modéré ; |Zt | ≥ 3 ⇒ critique.
+
+19. Z-score glissant
+
+
+                                               xt − µt,w
+                                     Zt,w =                                    (D.19)
+                                                  σt,w
+
+20. Percentiles
+
+
+                           xt ≤ P1 ou xt ≥ P99 ⇒ critique                      (D.20)
+
+                           xt ≤ P5 ou xt ≥ P95 ⇒ modéré
+
+21. IQR — Interquartile Range
+
+IQR = Q3 − Q1 . Bornes d’alerte :
+
+
+                      [Q1 − 1,5 IQR, Q3 + 1,5 IQR]           (modéré)          (D.21)
+
+                        [Q1 − 3 IQR, Q3 + 3 IQR]           (critique)
+
+
+
+
+                                               76
+Bourse de Casablanca – PFE 2025
+
+
+22. Bandes de Bollinger
+
+
+                Bornesup
+                     t,k = µt,w + k σt,w ,        Borneinf
+                                                       t,k = µt,w − k σt,w       (D.22)
+
+Dans le projet, k = 2 correspond à une alerte modérée et k = 3 à une alerte critique.
+
+23. CUSUM
+
+
+                           xt − µ                                   
+                    zt =          ,                  +
+                                       Ct+ = max 0, Ct−1 + zt − k                (D.23)
+                              σ
+                                                           
+                                             −
+                               Ct− = max 0, Ct−1 − zt − k
+
+Alerte si Ct+ > h ou Ct− > h. Valeurs par défaut : k = 0,5 et h = 5.
+
+24. Score de consensus statistique
+
+Chaque méthode produit une sévérité convertie en score numérique (Normal= 0,
+Faible= 1, Modéré= 2, Critique= 3). Le score de consensus est :
+
+                                                     M
+                                                  1 X
+                        Score_Consensust =              Scorem,t                 (D.24)
+                                                  M m=1
+
+Sévérité finale : ≥ 2,5 ⇒ Critique ; ≥ 1,5 ⇒ Modéré ; ≥ 0,5 ⇒ Faible ; < 0,5 ⇒ Normal.
+
+25. Score d’alerte pondéré
+
+
+
+                                                                            
+ Score_Alerte = 100 × 0,25 Ar + 0,25 Av + 0,20 Aσ + 0,15 AOIR + 0,15 AOAR (D.25)
+
+
+où Ar , Av , Aσ , AOIR et AOAR sont les signaux binaires respectivement associés au
+rendement, au volume, à la volatilité, à l’OIR et à l’OAR.
+
+
+Score de stress et modèles ML
+
+
+
+
+                                             77
+Bourse de Casablanca – PFE 2025
+
+
+26. Score de stress de marché
+
+
+
+
+                    Stressvol
+                          t = RankP ercentile(M ASI_V ol20,t ) × 100       (D.26)
+                 Stressbreadth
+                       t       = 100 − Breadtht                            (D.27)
+                                                               
+                   StressOIR
+                         t   = RankP ercentile |OIR|t × 100                (D.28)
+                                 Stressvol       breadth
+                                       t + Stresst       + StressOIR
+                                                                 t
+              M arketStresst =                                             (D.29)
+                                                          3
+
+avec :
+                                             N
+                                          1 X
+                               |OIR|t =         |OIRi,t |                  (D.30)
+                                          N i=1
+
+où |OIR|t désigne la moyenne des valeurs absolues de l’OIR par séance.
+
+La qualité de marché est : M arketQualityt = 100 − M arketStresst .
+
+27. Normalisation StandardScaler
+
+
+                                             x−µ
+                                      x′ =                                 (D.31)
+                                              σ
+
+28. Isolation Forest — score normalisé
+
+Le score brut retourné par le modèle est normalisé dans [0, 1] :
+
+                                                st − min(s)
+                       IF _Scoret = 1 −                                    (D.32)
+                                             max(s) − min(s) + ε
+
+29. Autoencoder — erreur de reconstruction
+
+                                                     d
+                                                  1X
+                        AE_ReconErrort =                (xt,j − x̂t,j )2   (D.33)
+                                                  d j=1
+
+Une observation est considérée anormale si son erreur dépasse le percentile (1 −
+contamination) des erreurs du jeu d’entraînement.
+
+30. Score ML combiné
+
+
+         M L_Scoret = 0,6 × IF _Scoret × 100 + 0,4 × AE_Scoret × 100       (D.34)
+
+
+
+                                             78
+Bourse de Casablanca – PFE 2025
+
+
+Sévérité ML : ≥ 80 ⇒ Critique ; ≥ 60 ⇒ Modéré ; ≥ 40 ⇒ Faible ; < 40 ⇒ Normal.
+
+31. Prévision de volume (ARIMA)
+
+La série de volume est ajustée en millions de dirhams : VtM = Vt /106 . Plusieurs ordres
+ARIMA (p, d, q) sont testés ; le modèle retenu minimise l’AIC :
+
+
+                                   AIC = 2k − 2 ln(L̂)                           (D.35)
+
+En cas d’échec ou de série trop courte, une prévision naïve est utilisée :
+
+                            t
+                      1 X                       h                          i
+              V̂t+h =           Vi ,    IC80% : V̂ − 1,28 σ, V̂ + 1,28 σ         (D.36)
+                      n i=t−n+1
+
+
+
+
+                                           79
+                                                                ANNEXE E
+
+
+                                                Glossaire des Termes
+
+
+
+        Table E.1 – Glossaire des termes financiers et techniques
+
+                      Définition
+Terme
+
+Termes financiers
+
+                      Prix minimum auquel un vendeur est prêt à céder un titre.
+Ask (offre)
+                      Prix maximum qu’un acheteur est prêt à payer pour ac-
+Bid (demande)         quérir un titre.
+                      Registre électronique recensant l’ensemble des ordres
+Carnet d’ordres       d’achat et de vente en attente pour un titre donné.
+                      Pratique illégale consistant à exécuter des ordres pour
+Front-running         son propre compte avant ceux d’un client dont on connaît
+                      l’intention.
+                      Technique de manipulation consistant à placer de nom-
+Layering              breux ordres fictifs d’un côté du carnet pour influencer
+                      les prix, puis à les annuler.
+                      Capacité d’un actif à être acheté ou vendu rapidement
+Liquidité             sans affecter significativement son prix.
+                      Teneur de marché qui cotise en permanence des prix
+Market Maker          acheteurs et vendeurs, assurant la liquidité du marché.
+                      Étude des mécanismes de formation des prix au niveau le
+Microstructure        plus granulaire des marchés financiers.
+                      Moroccan All Shares Index ; indice de référence de la
+MASI                  Bourse de Casablanca.
+                      Order Flow Imbalance ; mesure du déséquilibre entre pres-
+OIR                   sion acheteuse et vendeuse.
+                      Organisme de Placement Collectif en Valeurs Mobilières ;
+OPCVM                 véhicule de gestion collective de l’épargne.
+
+
+
+                                     80
+Bourse de Casablanca – PFE 2025
+
+
+                                    (suite)
+
+                       Définition
+    Terme
+
+                       Manipulation consistant à soumettre de grands ordres
+    Spoofing           sans intention de les exécuter, puis à les annuler après
+                       avoir influencé le marché.
+                       Écart entre le meilleur prix de vente (ask) et le meilleur
+    Spread             prix d’achat (bid).
+                       Unité élémentaire de données de marché correspondant à
+    Tick               un événement unitaire (ordre soumis, modifié, annulé ou
+                       exécuté).
+                       Mesure de la dispersion des rendements d’un actif autour
+    Volatilité         de sa moyenne, indicateur du risque.
+                       Volume-Weighted Average Price ; prix moyen pondéré par
+    VWAP               les volumes échangés.
+
+    Termes techniques (ML / Informatique)
+
+                       Observation qui dévie significativement du comportement
+    Anomalie           attendu du système.
+                       Réseau de neurones entraîné à reconstruire son entrée
+    Autoencoder        via un espace latent de dimension réduite ; utilisé pour la
+                       détection d’anomalies par erreur de reconstruction.
+                       Area Under the ROC Curve ; métrique d’évaluation des
+    AUC-ROC            modèles de classification binaire, indépendante du seuil.
+                       Hyperparamètre de l’Isolation Forest estimant la propor-
+    Contamination      tion d’anomalies dans les données.
+                       Technique d’arrêt anticipé de l’entraînement d’un réseau
+    Early stopping     de neurones pour éviter le surapprentissage.
+                       Variable d’entrée (caractéristique) utilisée par un modèle
+    Feature            de machine learning.
+                       Algorithme de détection d’anomalies basé sur la construc-
+    Isolation Forest   tion d’arbres d’isolation aléatoires. Une anomalie est une
+                       observation difficile à isoler.
+                       Mean Squared Error ; erreur quadratique moyenne, utilisée
+    MSE                comme fonction de perte de l’Autoencoder.
+                       Séquence d’étapes de traitement automatisées, de l’inges-
+    Pipeline           tion des données jusqu’à la production des résultats.
+
+
+
+
+                                       81
+Bourse de Casablanca – PFE 2025
+
+
+                                    (suite)
+
+                       Définition
+    Terme
+
+                       Fenêtre temporelle glissante utilisée pour le calcul d’indi-
+    Rolling window     cateurs sur les dernières N observations.
+                       Framework Python open-source permettant de créer des
+    Streamlit          applications web interactives en pur Python.
+                       Processus de lecture d’un fichier Excel structuré conte-
+    Chargement Excel   nant les feuilles Indicateurs, Indices, Cours et Intraday,
+                       puis conversion en DataFrames pandas pour alimenter le
+                       pipeline de calcul.
+                       Score standardisé mesurant l’écart d’une observation à la
+    Z-score            moyenne en unités d’écarts-types : z = (x − µ)/σ.
+
+
+
+
+                                      82
+

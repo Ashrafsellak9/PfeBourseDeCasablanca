@@ -1,7 +1,9 @@
 # Rapport PFE — LaTeX
 
 ## Fichier principal
-- `Rapport_PFE_BVC.tex` : rapport complet (introduction → conclusion + annexes).
+- `Rapport_PFE_BVC.tex` : rapport complet final en LaTeX (introduction → conclusion + annexes), enrichi à partir du PDF initial et aligné avec le projet réellement livré (`src/`, `app/`, `data/`, `reports/`, `models/`).
+
+Le texte extrait du PDF fourni est disponible dans `../outputs/PFE_Achraf_Sellak_FINAL_v15_text.txt` pour comparaison ou reprise ponctuelle.
 
 ## Compilation
 Depuis ce dossier `rapport/` :

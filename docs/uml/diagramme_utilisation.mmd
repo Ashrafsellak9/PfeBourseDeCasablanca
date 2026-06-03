@@ -1,0 +1,43 @@
+flowchart LR
+    Analyste["Analyste marche"]
+    Risque["Analyste risque / instrument"]
+    Admin["Responsable donnees / IT"]
+    Direction["Direction / encadrement"]
+    Slack["E-mail / Slack"]
+    Excel["Fichier Excel BVC"]
+
+    subgraph SYS["Systeme de surveillance BVC"]
+        UC1(("Consulter synthese marche"))
+        UC2(("Analyser MASI, volumes, stress"))
+        UC3(("Analyser un instrument"))
+        UC4(("Explorer flux OIR, OAR, VWAP"))
+        UC5(("Filtrer anomalies et alertes"))
+        UC6(("Exporter resultats CSV/Excel"))
+        UC7(("Consulter detection ML"))
+        UC8(("Importer nouveau fichier Excel"))
+        UC9(("Executer pipeline batch"))
+        UC10(("Notifier alertes critiques"))
+        UC11(("Visualiser prevision volume"))
+        UC12(("Consulter rapports et KPIs"))
+    end
+
+    Analyste --> UC1
+    Analyste --> UC2
+    Analyste --> UC5
+    Analyste --> UC7
+    Analyste --> UC11
+    Risque --> UC3
+    Risque --> UC4
+    Risque --> UC5
+    Risque --> UC6
+    Admin --> UC8
+    Admin --> UC9
+    Excel --> UC8
+    UC8 --> UC9
+    UC9 --> UC1
+    UC9 --> UC5
+    UC9 --> UC7
+    UC10 --> Slack
+    UC5 --> UC10
+    Direction --> UC12
+    Direction --> UC6

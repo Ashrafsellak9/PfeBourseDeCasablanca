@@ -12,12 +12,16 @@ import pandas as pd
 import io
 
 from app.utils.bvc_theme import UPLOAD_ZONE_CSS, inject_bvc_theme
+from app.utils.bvc_ui import render_page_header
 
 # page_config défini dans Accueil.py
 inject_bvc_theme(extra_css=UPLOAD_ZONE_CSS)
 
-st.title("📤 Import & Analyse Automatique")
-st.caption("Importez un nouveau fichier Excel au même format que DATASET-2025 — calcul automatique de tous les indicateurs")
+render_page_header(
+    "Import & Analyse Automatique",
+    "Excel au format DATASET (2025/2026) — pipeline indicateurs et anomalies en un clic",
+    icon="📤",
+)
 
 # ── Instructions format ───────────────────────────────────────────────────
 with st.expander("📋 Format attendu du fichier Excel", expanded=False):
@@ -31,7 +35,7 @@ with st.expander("📋 Format attendu du fichier Excel", expanded=False):
     | **Cours** | `Jour`, `Ticker`, `Cours Clôture`, `Volume`, `Capitalisation` |
     | **Intraday** | `Jour`, `Ticker`, `Sens` (A/V), `Cours Transaction`, `Quantite Titre` |
 
-    > ℹ️ Les noms de colonnes doivent être identiques au fichier DATASET-2025.xlsx.
+    > ℹ️ Les noms de colonnes doivent être identiques au fichier DATASET-2025.xlsx ou DATASET-2026.xlsx.
     > La feuille Intraday est optionnelle (les indicateurs OIR/OAR ne seront pas calculés si absente).
     """)
 

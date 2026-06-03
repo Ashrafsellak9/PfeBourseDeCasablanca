@@ -1,0 +1,54 @@
+sequenceDiagram
+    actor U as Utilisateur
+    participant ST as Streamlit
+    participant DC as data_cache.py
+    participant DL as data_loader.py
+    participant IND as indicators.py
+    participant ANO as anomaly_detector.py
+    participant MS as market_stress.py
+    participant ML as ml_models.py
+    participant DS as DataStore Parquet
+    participant NT as notifications.py
+
+    U->>ST: Ouvrir application
+    ST->>DC: load_base_data()
+    DC->>DS: read_parquet(market, instrument, orderflow, alerts)
+    DS-->>DC: DataFrames enrichis
+    DC->>MS: enrich_market_stress_score()
+    MS-->>DC: market + score stress
+    DC-->>ST: donnees chargees
+    ST-->>U: Dashboard Accueil / Marche / Alertes
+
+    U->>ST: Importer DATASET Excel
+    ST->>DC: process_uploaded_file(file_bytes, filename)
+    DC->>DL: load_excel(file_obj)
+    DL-->>DC: feuilles indicateurs, indices, cours, intraday
+    DC->>DL: validate_format(raw)
+    DL-->>DC: erreurs ou OK
+
+    alt Format invalide
+        DC-->>ST: message erreur format
+        ST-->>U: afficher erreurs de validation
+    else Format valide
+        DC->>IND: compute_market_indicators()
+        IND-->>DC: market_indicators
+        DC->>IND: compute_instrument_indicators()
+        IND-->>DC: instrument_indicators
+        DC->>IND: compute_orderflow_indicators()
+        IND-->>DC: orderflow_indicators
+        DC->>IND: compute_alert_scores()
+        IND-->>DC: alert_scores
+        DC->>ANO: detect_market/instrument/orderflow()
+        ANO-->>DC: anomalies par niveau
+        DC->>ANO: consolidate_all_anomalies()
+        ANO-->>DC: all_anomalies
+        DC->>MS: enrich_market_stress_score()
+        MS-->>DC: score stress
+        DC->>ML: apply_ml_detection()
+        ML-->>DC: anomalies ML
+        DC->>DS: sauvegarde Parquet/CSV
+        DC-->>ST: resultats pipeline
+        ST-->>U: dashboard mis a jour
+        ST->>NT: notify_new_critical_alerts()
+        NT-->>U: email/slack si alerte critique
+    end

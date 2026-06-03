@@ -4,10 +4,11 @@ Gère l'ingestion depuis le fichier Excel DATASET-2025 et tout nouveau fichier
 de même format uploadé via l'interface.
 """
 
+import io
 import pandas as pd
 import numpy as np
 from pathlib import Path
-from typing import Optional
+from typing import BinaryIO, Optional, Union
 import warnings
 warnings.filterwarnings('ignore')
 
@@ -20,20 +21,38 @@ DEFAULT_FILE = DATA_DIR / "DATASET-2025.xlsx"
 # 1.  CHARGEMENT BRUT
 # ─────────────────────────────────────────────────────────────
 
-def load_excel(filepath: str | Path = DEFAULT_FILE) -> dict[str, pd.DataFrame]:
+ExcelSource = Union[str, Path, bytes, BinaryIO]
+
+
+def load_excel(filepath: ExcelSource = DEFAULT_FILE) -> dict[str, pd.DataFrame]:
     """
     Charge toutes les feuilles d'un fichier Excel BVC et retourne un dict.
-    Compatible avec DATASET-2025.xlsx et tout fichier de même format.
+    Compatible avec DATASET-2025.xlsx, DATASET-2026.xlsx et tout fichier de même format.
+
+    Accepte un chemin disque (str/Path) ou un flux en mémoire (bytes, BytesIO)
+    pour les uploads Streamlit.
 
     Returns
     -------
     dict avec clés : 'indicateurs', 'indices', 'cours', 'intraday'
     """
-    filepath = Path(filepath)
-    if not filepath.exists():
-        raise FileNotFoundError(f"Fichier introuvable : {filepath}")
-
-    xf = pd.ExcelFile(filepath)
+    # Ne jamais appeler Path() sur bytes / BytesIO (upload Streamlit).
+    if isinstance(filepath, bytes):
+        xf = pd.ExcelFile(io.BytesIO(filepath))
+    elif isinstance(filepath, (str, Path)):
+        path = Path(filepath)
+        if not path.exists():
+            raise FileNotFoundError(f"Fichier introuvable : {path}")
+        xf = pd.ExcelFile(path)
+    elif hasattr(filepath, "read"):
+        if hasattr(filepath, "seek"):
+            filepath.seek(0)
+        xf = pd.ExcelFile(filepath)
+    else:
+        raise TypeError(
+            f"Source Excel non supportée : {type(filepath).__name__}. "
+            "Attendu : chemin (str/Path), bytes ou flux (BytesIO)."
+        )
     available = {s.lower(): s for s in xf.sheet_names}
     result = {}
 

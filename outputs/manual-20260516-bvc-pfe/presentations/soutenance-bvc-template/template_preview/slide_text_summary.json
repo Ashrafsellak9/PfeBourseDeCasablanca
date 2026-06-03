@@ -1,0 +1,50 @@
+﻿[
+    {
+        "Slide":  1,
+        "Text":  "Mr. Malaainine | Juré : | Présenté par :  | SELLAK Achraf | \rSpécialité : Sciences de l\u0027Information Géographique | Développement d’un Proof of Concept pour l’Interfaçage du Système d’Information Géographique avec la Solution de Gestion des Incidents (EMS) |            Année universitaire : 2025/2026 | Stage d’ingénieur | EHTP 2025-2026 | Soutenu le : 15 novembre 2025  | \rECOLE HASSANIA DES TRAVAUX PUBLICS \rDEPARTEMENT : MATHEMATIQUE INFORMATIQUE \u0026 GEOMATIQUE - MIG"
+    },
+    {
+        "Slide":  2,
+        "Text":  "IV | Conduite du projet | III | Conception et Développement de l’Application | IV | Réalisation et mise en œuvre | V | Conclusion et perspectives | VI | PLAN | II | Spécifications des besoins | 2 | I | Contexte général du projet"
+    },
+    {
+        "Slide":  3,
+        "Text":  "III | IV | V | I | II | Contexte général du projet | VI | 3 | Organisme d’accueil"
+    },
+    {
+        "Slide":  4,
+        "Text":  "4 | III | IV | V | I | II | Contexte général du projet | VI | ONCF vise à moderniser la gestion des incidents et optimiser le suivi opérationnel du réseau ferroviaire national  |  Centraliser les informations: Unification des données incidents et ferroviaires pour améliorer la visibilité globale et l’accès aux données critiques\r Faciliter la collaboration: Interface intuitive et fonctionnalités adaptées permettant une coordination efficace entre les équipes (Régulation, Sureté, Maintenance)\r Optimiser le suivi opérationnel: Tableaux de bord interactifs et rapports détaillés pour le pilotage des performances et des deadlines | Conception et développement d\u0027un Proof of Concept (PoC) d’une application web de gestion et suivi des incidents ferroviaires avec interfaçage SIG-EMS, en collaboration avec les equipes de l’ONCF (Direction SI \u0026 Digital, Service Ressources Ferroviaires). |    Objectifs du Projet : | Cadre du projet"
+    },
+    {
+        "Slide":  5,
+        "Text":  "6 | 5 | III | IV | V | I | II | Contexte général du projet | VI | EHTP 2025-2026 | Comment concevoir une application web intuitive et performante qui répond aux besoins spécifiques de l’ONCF en matière de gestion des incidents ferroviaires et de suivi opérationnel | Comment garantir un équilibre entre personnalisation fonctionnelle, simplicité d’utilisation et maitrise des couts pour maximiser l’adoption de la solution par l’ensemble des utilisateurs ONCF? | 5 | Problématiques | Quels mécanismes mettre en place pour centraliser les informations géospatiales, faciliter la collaboration entre les équipes (Régulation, Sureté, Maintenance) et intégrer l’outil aux systèmes existants de l’entreprise (EMS, systèmes de supervision)?"
+    },
+    {
+        "Slide":  6,
+        "Text":  "Le développement d’une application Web qui propose :\rGestion des Incidents Ferroviaires\rCartographie Interactive du Réseau \rTableaux de Bord Analytiques\rGestion des Utilisateurs et Permissions\rAdministration des Données \r \r\r\u000b | 6 | III | IV | V | I | II | Contexte général du projet | VI | EHTP 2025-2026 | 6 | Solution"
+    },
+    {
+        "Slide":  7,
+        "Text":  "IV | Conduite du projet | III | Conception | IV | Réalisation et mise en œuvre | V | Conclusion et perspectives | VI | PLAN | II | Spécifications des besoins | 7 | I | Contexte général du projet | EHTP 2023-2024"
+    },
+    {
+        "Slide":  8,
+        "Text":  "Spécifications des besoins | III | IV | V | I | II | VI | 8 | Utilisateur | Administrateur SIG | Besoins Fonctionnels | Les Acteurs | Besoins non Fonctionnels | Use Case \rglobal | Régulateur / Opérateurs Terrain / Agents Sureté"
+    },
+    {
+        "Slide":  9,
+        "Text":  "Modules de l’application | 9 | EHTP 2023-2024 | Spécifications des besoins | III | IV | V | I | II | VI | Besoins Fonctionnels | Les Acteurs | Besoins non Fonctionnels | Use Case \rglobal | Suivi des Incidents et du Réseau | Cartographie Interactive du Réseau | Gestion des équipes et affectation | Gestion des Incidents Ferroviaires | Communication et Collaboration "
+    },
+    {
+        "Slide":  10,
+        "Text":  "Spécifications des besoins | III | IV | V | I | II | VI | 10 | Administrateur SIG | Besoins Fonctionnels | Les Acteurs | Besoins non Fonctionnels | Use Case \rglobal"
+    },
+    {
+        "Slide":  11,
+        "Text":  "Spécifications des besoins | III | IV | V | I | II | VI | 11 | Utilisateur Opérationnel | Besoins Fonctionnels | Les Acteurs | Besoins non Fonctionnels | Use Case \rglobal"
+    },
+    {
+        "Slide":  12,
+        "Text":  "Spécifications des besoins | III | IV | V | I | II | VI | Besoins Fonctionnels | Les Acteurs | Besoins non Fonctionnels | Use Case \rglobal | 12 | Fiabilité  | Sécurité  | Rapidité | Performance\r | Ergonomie | Contrôle Frontend et Backend | \u003c 1s accueil, \u003c 2s carte, \u003c 0,5s liste incidents, indexation PostGIS, pagination, lazy loading | Sécurité applicative via Authentification (Login/Password) | formulaires validation temps réel, popups contextuels, accessibilité | Requêtes géospatiales PostGIS optimisées, jointures SQL efficaces"
+    }
+]

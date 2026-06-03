@@ -961,6 +961,128 @@ def chart_volatility_vs_sector_peers(
     return fig
 
 
+def chart_severity_donut(df_anom: pd.DataFrame) -> go.Figure:
+    """Répartition des anomalies par sévérité (donut)."""
+    if df_anom.empty or "Severite_Finale" not in df_anom.columns:
+        fig = go.Figure()
+        fig.add_annotation(
+            text="Aucune anomalie",
+            xref="paper",
+            yref="paper",
+            x=0.5,
+            y=0.5,
+            showarrow=False,
+        )
+        fig.update_layout(height=280, paper_bgcolor="white")
+        return fig
+
+    order = ["Critique", "Modéré", "Modere", "Faible", "Normal"]
+    counts = df_anom["Severite_Finale"].value_counts()
+    labels, values, colors = [], [], []
+    for sev in order:
+        if sev not in counts.index:
+            continue
+        lab = "Modéré" if sev == "Modere" else sev
+        if lab in labels:
+            continue
+        labels.append(lab)
+        values.append(int(counts[sev]))
+        colors.append(SEV_COLORS.get(lab, SEV_COLORS.get(sev, "#9E9E9E")))
+
+    fig = go.Figure(
+        go.Pie(
+            labels=labels,
+            values=values,
+            hole=0.55,
+            marker=dict(colors=colors, line=dict(color="white", width=2)),
+            textinfo="label+percent",
+            textposition="outside",
+            hovertemplate="%{label}<br>%{value} (%{percent})<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        title="Répartition par sévérité",
+        height=300,
+        margin=dict(l=10, r=10, t=44, b=10),
+        showlegend=False,
+        paper_bgcolor="white",
+        plot_bgcolor="white",
+    )
+    return fig
+
+
+def chart_top_alert_tickers(df_anom: pd.DataFrame, n: int = 10) -> go.Figure:
+    """Top titres par nombre d'anomalies (hors marché global)."""
+    if df_anom.empty or "Ticker" not in df_anom.columns:
+        fig = go.Figure()
+        fig.update_layout(height=300, paper_bgcolor="white")
+        return fig
+
+    d = df_anom.copy()
+    d = d[~d["Ticker"].astype(str).str.upper().isin(("MARCHE", "MARCHÉ", "MARKET", ""))]
+    d = d[d["Ticker"].notna()]
+    if d.empty:
+        fig = go.Figure()
+        fig.update_layout(height=300, paper_bgcolor="white")
+        return fig
+
+    top = (
+        d.groupby("Ticker", observed=True)
+        .size()
+        .sort_values(ascending=True)
+        .tail(n)
+    )
+    fig = go.Figure(
+        go.Bar(
+            x=top.values,
+            y=top.index,
+            orientation="h",
+            marker_color=BVC_BLUE,
+            opacity=0.88,
+            hovertemplate="%{y}<br>%{x} alertes<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        title=f"Top {len(top)} titres — volume d'alertes",
+        height=max(260, len(top) * 28 + 60),
+        margin=dict(l=80, r=20, t=44, b=20),
+        paper_bgcolor="white",
+        plot_bgcolor="white",
+        xaxis_title="Nombre d'anomalies",
+    )
+    return fig
+
+
+def chart_masi_sparkline(df_market: pd.DataFrame, n: int = 30) -> go.Figure:
+    """Mini courbe MASI (dernières séances) pour encart dashboard."""
+    if df_market.empty or "MASI" not in df_market.columns:
+        fig = go.Figure()
+        fig.update_layout(height=120, margin=dict(l=0, r=0, t=0, b=0))
+        return fig
+
+    d = df_market.sort_values("Jour").tail(n)
+    fig = go.Figure(
+        go.Scatter(
+            x=d["Jour"],
+            y=d["MASI"],
+            mode="lines",
+            line=dict(color=BVC_BLUE, width=2),
+            fill="tozeroy",
+            fillcolor="rgba(0,48,135,0.12)",
+        )
+    )
+    fig.update_layout(
+        height=130,
+        margin=dict(l=4, r=4, t=4, b=4),
+        showlegend=False,
+        paper_bgcolor="white",
+        plot_bgcolor="white",
+        xaxis=dict(visible=False),
+        yaxis=dict(visible=False, fixedrange=True),
+    )
+    return fig
+
+
 def chart_anomalies_chronology(df_anom: pd.DataFrame) -> go.Figure:
     """Graphique en barres empilées : anomalies par jour et sévérité."""
     if df_anom.empty:
